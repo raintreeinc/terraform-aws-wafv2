@@ -14,9 +14,28 @@ variable "scope" {
   type        = string
 }
 
+variable "region" {
+  description = "(Optional) Region where this resource will be managed. Defaults to the Region set in the provider configuration."
+  type        = string
+  default     = null
+}
+
 variable "default_action" {
   description = "(Required) Action to perform if none of the rules contained in the WebACL match."
   type        = string
+}
+
+variable "default_custom_response" {
+  description = "(Optional) Customise the response when the default action is block"
+  type = object({
+    response_code            = optional(number, 403)
+    custom_response_body_key = optional(string)
+    response_header = optional(list(object({
+      name  = string
+      value = string
+    })), [])
+  })
+  default = null
 }
 
 variable "association_config" {
@@ -61,6 +80,7 @@ variable "token_domains" {
 variable "rule" {
   description = "(Optional) Rule blocks used to identify the web requests that you want to allow, block, or count."
   type        = any
+  default     = []
 }
 
 variable "tags" {

@@ -2,6 +2,7 @@ resource "aws_wafv2_web_acl" "this" {
   name        = var.name
   description = var.description
   scope       = var.scope
+  region      = var.region
   tags        = var.tags
 
   default_action {
@@ -11,7 +12,25 @@ resource "aws_wafv2_web_acl" "this" {
     }
     dynamic "block" {
       for_each = var.default_action == "block" ? [1] : []
-      content {}
+      content {
+        dynamic "custom_response" {
+          for_each = var.default_custom_response == null ? [] : [var.default_custom_response]
+          content {
+            custom_response_body_key = lookup(custom_response.value, "custom_response_body_key", null)
+            response_code            = lookup(custom_response.value, "response_code", 403)
+
+            dynamic "response_header" {
+              for_each = lookup(custom_response.value, "response_header", [])
+              iterator = response_header
+
+              content {
+                name  = response_header.value.name
+                value = response_header.value.value
+              }
+            }
+          }
+        }
+      }
     }
   }
 
@@ -252,7 +271,7 @@ resource "aws_wafv2_web_acl" "this" {
             }
 
             dynamic "rule_action_override" {
-              for_each = lookup(managed_rule_group_statement.value, "rule_action_override", null) == null ? [] : lookup(managed_rule_group_statement.value, "rule_action_override")
+              for_each = lookup(managed_rule_group_statement.value, "rule_action_override", [])
               content {
                 name = lookup(rule_action_override.value, "name")
 
@@ -265,7 +284,25 @@ resource "aws_wafv2_web_acl" "this" {
                     }
                     dynamic "block" {
                       for_each = action_to_use.value == "block" ? [1] : []
-                      content {}
+                      content {
+                        dynamic "custom_response" {
+                          for_each = lookup(rule_action_override.value, "custom_response", null) == null ? [] : [lookup(rule_action_override.value, "custom_response")]
+                          content {
+                            custom_response_body_key = lookup(custom_response.value, "custom_response_body_key", null)
+                            response_code            = lookup(custom_response.value, "response_code", 403)
+
+                            dynamic "response_header" {
+                              for_each = lookup(custom_response.value, "response_header", [])
+                              iterator = response_header
+
+                              content {
+                                name  = response_header.value.name
+                                value = response_header.value.value
+                              }
+                            }
+                          }
+                        }
+                      }
                     }
                     dynamic "captcha" {
                       for_each = action_to_use.value == "captcha" ? [1] : []
@@ -9595,654 +9632,651 @@ resource "aws_wafv2_web_acl" "this" {
                         dynamic "not_statement" {
                           for_each = lookup(statement.value, "not_statement", null) == null ? [] : [lookup(statement.value, "not_statement")]
                           content {
-                            dynamic "statement" {
-                              for_each = [lookup(not_statement.value, "statement")]
-                              content {
-                                dynamic "geo_match_statement" {
-                                  for_each = lookup(statement.value, "geo_match_statement", null) == null ? [] : [lookup(statement.value, "geo_match_statement")]
-                                  content {
-                                    country_codes = lookup(geo_match_statement.value, "country_codes")
+                            statement {
+                              dynamic "geo_match_statement" {
+                                for_each = lookup(not_statement.value, "geo_match_statement", null) == null ? [] : [lookup(not_statement.value, "geo_match_statement")]
+                                content {
+                                  country_codes = lookup(geo_match_statement.value, "country_codes")
 
-                                    dynamic "forwarded_ip_config" {
-                                      for_each = lookup(geo_match_statement.value, "forwarded_ip_config", null) == null ? [] : [lookup(geo_match_statement.value, "forwarded_ip_config")]
-                                      content {
-                                        fallback_behavior = lookup(forwarded_ip_config.value, "fallback_behavior")
-                                        header_name       = lookup(forwarded_ip_config.value, "header_name")
-                                      }
+                                  dynamic "forwarded_ip_config" {
+                                    for_each = lookup(geo_match_statement.value, "forwarded_ip_config", null) == null ? [] : [lookup(geo_match_statement.value, "forwarded_ip_config")]
+                                    content {
+                                      fallback_behavior = lookup(forwarded_ip_config.value, "fallback_behavior")
+                                      header_name       = lookup(forwarded_ip_config.value, "header_name")
                                     }
                                   }
                                 }
+                              }
 
-                                dynamic "ip_set_reference_statement" {
-                                  for_each = lookup(statement.value, "ip_set_reference_statement", null) == null ? [] : [lookup(statement.value, "ip_set_reference_statement")]
-                                  content {
-                                    arn = lookup(ip_set_reference_statement.value, "arn")
+                              dynamic "ip_set_reference_statement" {
+                                for_each = lookup(not_statement.value, "ip_set_reference_statement", null) == null ? [] : [lookup(not_statement.value, "ip_set_reference_statement")]
+                                content {
+                                  arn = lookup(ip_set_reference_statement.value, "arn")
 
-                                    dynamic "ip_set_forwarded_ip_config" {
-                                      for_each = lookup(ip_set_reference_statement.value, "ip_set_forwarded_ip_config", null) == null ? [] : [lookup(ip_set_reference_statement.value, "ip_set_forwarded_ip_config")]
-                                      content {
-                                        fallback_behavior = lookup(ip_set_forwarded_ip_config.value, "fallback_behavior")
-                                        header_name       = lookup(ip_set_forwarded_ip_config.value, "header_name")
-                                        position          = lookup(ip_set_forwarded_ip_config.value, "position")
-                                      }
+                                  dynamic "ip_set_forwarded_ip_config" {
+                                    for_each = lookup(ip_set_reference_statement.value, "ip_set_forwarded_ip_config", null) == null ? [] : [lookup(ip_set_reference_statement.value, "ip_set_forwarded_ip_config")]
+                                    content {
+                                      fallback_behavior = lookup(ip_set_forwarded_ip_config.value, "fallback_behavior")
+                                      header_name       = lookup(ip_set_forwarded_ip_config.value, "header_name")
+                                      position          = lookup(ip_set_forwarded_ip_config.value, "position")
                                     }
                                   }
                                 }
+                              }
 
-                                dynamic "label_match_statement" {
-                                  for_each = lookup(statement.value, "label_match_statement", null) == null ? [] : [lookup(statement.value, "label_match_statement")]
-                                  content {
-                                    key   = lookup(label_match_statement.value, "key")
-                                    scope = lookup(label_match_statement.value, "scope")
-                                  }
+                              dynamic "label_match_statement" {
+                                for_each = lookup(not_statement.value, "label_match_statement", null) == null ? [] : [lookup(not_statement.value, "label_match_statement")]
+                                content {
+                                  key   = lookup(label_match_statement.value, "key")
+                                  scope = lookup(label_match_statement.value, "scope")
                                 }
+                              }
 
-                                dynamic "byte_match_statement" {
-                                  for_each = lookup(statement.value, "byte_match_statement", null) == null ? [] : [lookup(statement.value, "byte_match_statement")]
-                                  content {
-                                    positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
-                                    search_string         = lookup(byte_match_statement.value, "search_string")
+                              dynamic "byte_match_statement" {
+                                for_each = lookup(not_statement.value, "byte_match_statement", null) == null ? [] : [lookup(not_statement.value, "byte_match_statement")]
+                                content {
+                                  positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
+                                  search_string         = lookup(byte_match_statement.value, "search_string")
 
-                                    dynamic "field_to_match" {
-                                      for_each = lookup(byte_match_statement.value, "field_to_match", null) == null ? [] : [lookup(byte_match_statement.value, "field_to_match")]
-                                      content {
-                                        dynamic "all_query_arguments" {
-                                          for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                          content {}
+                                  dynamic "field_to_match" {
+                                    for_each = lookup(byte_match_statement.value, "field_to_match", null) == null ? [] : [lookup(byte_match_statement.value, "field_to_match")]
+                                    content {
+                                      dynamic "all_query_arguments" {
+                                        for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                        content {}
+                                      }
+
+                                      dynamic "body" {
+                                        for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                        content {}
+                                      }
+
+                                      dynamic "method" {
+                                        for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                        content {}
+                                      }
+
+                                      dynamic "query_string" {
+                                        for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                        content {}
+                                      }
+
+                                      dynamic "single_header" {
+                                        for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                        content {
+                                          name = lookup(single_header.value, "name")
                                         }
+                                      }
 
-                                        dynamic "body" {
-                                          for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                          content {}
+                                      dynamic "single_query_argument" {
+                                        for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                        content {
+                                          name = lookup(single_query_argument.value, "name")
                                         }
+                                      }
 
-                                        dynamic "method" {
-                                          for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                          content {}
-                                        }
+                                      dynamic "uri_path" {
+                                        for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                        content {}
+                                      }
 
-                                        dynamic "query_string" {
-                                          for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                          content {}
-                                        }
+                                      dynamic "cookies" {
+                                        for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                        content {
+                                          match_scope       = lookup(cookies.value, "match_scope")
+                                          oversize_handling = lookup(cookies.value, "oversize_handling")
 
-                                        dynamic "single_header" {
-                                          for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                          content {
-                                            name = lookup(single_header.value, "name")
-                                          }
-                                        }
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(cookies.value, "match_pattern")]
+                                            content {
+                                              included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                              excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
 
-                                        dynamic "single_query_argument" {
-                                          for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                          content {
-                                            name = lookup(single_query_argument.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "uri_path" {
-                                          for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                          content {}
-                                        }
-
-                                        dynamic "cookies" {
-                                          for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                          content {
-                                            match_scope       = lookup(cookies.value, "match_scope")
-                                            oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(cookies.value, "match_pattern")]
-                                              content {
-                                                included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                                excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-
-                                        dynamic "headers" {
-                                          for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                            lookup(field_to_match.value, "headers")
-                                          ]
-                                          content {
-                                            match_scope       = lookup(headers.value, "match_scope")
-                                            oversize_handling = lookup(headers.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(headers.value, "match_pattern")]
-                                              content {
-                                                included_headers = lookup(match_pattern.value, "included_headers", null)
-                                                excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
                                               }
                                             }
                                           }
                                         }
                                       }
-                                    }
-                                    dynamic "text_transformation" {
-                                      for_each = lookup(byte_match_statement.value, "text_transformation")
-                                      content {
-                                        priority = lookup(text_transformation.value, "priority")
-                                        type     = lookup(text_transformation.value, "type")
+
+                                      dynamic "headers" {
+                                        for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                          lookup(field_to_match.value, "headers")
+                                        ]
+                                        content {
+                                          match_scope       = lookup(headers.value, "match_scope")
+                                          oversize_handling = lookup(headers.value, "oversize_handling")
+
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(headers.value, "match_pattern")]
+                                            content {
+                                              included_headers = lookup(match_pattern.value, "included_headers", null)
+                                              excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
+                                              }
+                                            }
+                                          }
+                                        }
                                       }
                                     }
                                   }
-                                }
-
-                                dynamic "size_constraint_statement" {
-                                  for_each = lookup(statement.value, "size_constraint_statement", null) == null ? [] : [lookup(statement.value, "size_constraint_statement")]
-                                  content {
-                                    comparison_operator = lookup(size_constraint_statement.value, "comparison_operator")
-                                    size                = lookup(size_constraint_statement.value, "size")
-
-                                    dynamic "field_to_match" {
-                                      for_each = lookup(size_constraint_statement.value, "field_to_match", null) == null ? [] : [lookup(size_constraint_statement.value, "field_to_match")]
-                                      content {
-                                        dynamic "all_query_arguments" {
-                                          for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                          content {}
-                                        }
-
-                                        dynamic "body" {
-                                          for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                          content {}
-                                        }
-
-                                        dynamic "method" {
-                                          for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                          content {}
-                                        }
-
-                                        dynamic "query_string" {
-                                          for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                          content {}
-                                        }
-
-                                        dynamic "single_header" {
-                                          for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                          content {
-                                            name = lookup(single_header.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "single_query_argument" {
-                                          for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                          content {
-                                            name = lookup(single_query_argument.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "uri_path" {
-                                          for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                          content {}
-                                        }
-
-                                        dynamic "cookies" {
-                                          for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                          content {
-                                            match_scope       = lookup(cookies.value, "match_scope")
-                                            oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(cookies.value, "match_pattern")]
-                                              content {
-                                                included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                                excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-
-                                        dynamic "headers" {
-                                          for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                            lookup(field_to_match.value, "headers")
-                                          ]
-                                          content {
-                                            match_scope       = lookup(headers.value, "match_scope")
-                                            oversize_handling = lookup(headers.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(headers.value, "match_pattern")]
-                                              content {
-                                                included_headers = lookup(match_pattern.value, "included_headers", null)
-                                                excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
-                                    }
-                                    dynamic "text_transformation" {
-                                      for_each = lookup(size_constraint_statement.value, "text_transformation")
-                                      content {
-                                        priority = lookup(text_transformation.value, "priority")
-                                        type     = lookup(text_transformation.value, "type")
-                                      }
+                                  dynamic "text_transformation" {
+                                    for_each = lookup(byte_match_statement.value, "text_transformation")
+                                    content {
+                                      priority = lookup(text_transformation.value, "priority")
+                                      type     = lookup(text_transformation.value, "type")
                                     }
                                   }
                                 }
+                              }
 
-                                dynamic "sqli_match_statement" {
-                                  for_each = lookup(statement.value, "sqli_match_statement", null) == null ? [] : [lookup(statement.value, "sqli_match_statement")]
-                                  content {
-                                    dynamic "field_to_match" {
-                                      for_each = lookup(sqli_match_statement.value, "field_to_match", null) == null ? [] : [lookup(sqli_match_statement.value, "field_to_match")]
-                                      content {
-                                        dynamic "all_query_arguments" {
-                                          for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                          content {}
+                              dynamic "size_constraint_statement" {
+                                for_each = lookup(not_statement.value, "size_constraint_statement", null) == null ? [] : [lookup(not_statement.value, "size_constraint_statement")]
+                                content {
+                                  comparison_operator = lookup(size_constraint_statement.value, "comparison_operator")
+                                  size                = lookup(size_constraint_statement.value, "size")
+
+                                  dynamic "field_to_match" {
+                                    for_each = lookup(size_constraint_statement.value, "field_to_match", null) == null ? [] : [lookup(size_constraint_statement.value, "field_to_match")]
+                                    content {
+                                      dynamic "all_query_arguments" {
+                                        for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                        content {}
+                                      }
+
+                                      dynamic "body" {
+                                        for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                        content {}
+                                      }
+
+                                      dynamic "method" {
+                                        for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                        content {}
+                                      }
+
+                                      dynamic "query_string" {
+                                        for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                        content {}
+                                      }
+
+                                      dynamic "single_header" {
+                                        for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                        content {
+                                          name = lookup(single_header.value, "name")
                                         }
+                                      }
 
-                                        dynamic "body" {
-                                          for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                          content {}
+                                      dynamic "single_query_argument" {
+                                        for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                        content {
+                                          name = lookup(single_query_argument.value, "name")
                                         }
+                                      }
 
-                                        dynamic "method" {
-                                          for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                          content {}
-                                        }
+                                      dynamic "uri_path" {
+                                        for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                        content {}
+                                      }
 
-                                        dynamic "query_string" {
-                                          for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                          content {}
-                                        }
+                                      dynamic "cookies" {
+                                        for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                        content {
+                                          match_scope       = lookup(cookies.value, "match_scope")
+                                          oversize_handling = lookup(cookies.value, "oversize_handling")
 
-                                        dynamic "single_header" {
-                                          for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                          content {
-                                            name = lookup(single_header.value, "name")
-                                          }
-                                        }
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(cookies.value, "match_pattern")]
+                                            content {
+                                              included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                              excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
 
-                                        dynamic "single_query_argument" {
-                                          for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                          content {
-                                            name = lookup(single_query_argument.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "uri_path" {
-                                          for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                          content {}
-                                        }
-
-                                        dynamic "cookies" {
-                                          for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                          content {
-                                            match_scope       = lookup(cookies.value, "match_scope")
-                                            oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(cookies.value, "match_pattern")]
-                                              content {
-                                                included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                                excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-
-                                        dynamic "headers" {
-                                          for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                            lookup(field_to_match.value, "headers")
-                                          ]
-                                          content {
-                                            match_scope       = lookup(headers.value, "match_scope")
-                                            oversize_handling = lookup(headers.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(headers.value, "match_pattern")]
-                                              content {
-                                                included_headers = lookup(match_pattern.value, "included_headers", null)
-                                                excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
                                               }
                                             }
                                           }
                                         }
                                       }
-                                    }
-                                    dynamic "text_transformation" {
-                                      for_each = lookup(sqli_match_statement.value, "text_transformation")
-                                      content {
-                                        priority = lookup(text_transformation.value, "priority")
-                                        type     = lookup(text_transformation.value, "type")
+
+                                      dynamic "headers" {
+                                        for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                          lookup(field_to_match.value, "headers")
+                                        ]
+                                        content {
+                                          match_scope       = lookup(headers.value, "match_scope")
+                                          oversize_handling = lookup(headers.value, "oversize_handling")
+
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(headers.value, "match_pattern")]
+                                            content {
+                                              included_headers = lookup(match_pattern.value, "included_headers", null)
+                                              excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
+                                              }
+                                            }
+                                          }
+                                        }
                                       }
                                     }
                                   }
-                                }
-
-                                dynamic "xss_match_statement" {
-                                  for_each = lookup(statement.value, "xss_match_statement", null) == null ? [] : [lookup(statement.value, "xss_match_statement")]
-                                  content {
-                                    dynamic "field_to_match" {
-                                      for_each = lookup(xss_match_statement.value, "field_to_match", null) == null ? [] : [lookup(xss_match_statement.value, "field_to_match")]
-                                      content {
-                                        dynamic "all_query_arguments" {
-                                          for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                          content {}
-                                        }
-
-                                        dynamic "body" {
-                                          for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                          content {}
-                                        }
-
-                                        dynamic "method" {
-                                          for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                          content {}
-                                        }
-
-                                        dynamic "query_string" {
-                                          for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                          content {}
-                                        }
-
-                                        dynamic "single_header" {
-                                          for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                          content {
-                                            name = lookup(single_header.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "single_query_argument" {
-                                          for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                          content {
-                                            name = lookup(single_query_argument.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "uri_path" {
-                                          for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                          content {}
-                                        }
-
-                                        dynamic "cookies" {
-                                          for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                          content {
-                                            match_scope       = lookup(cookies.value, "match_scope")
-                                            oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(cookies.value, "match_pattern")]
-                                              content {
-                                                included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                                excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-
-                                        dynamic "headers" {
-                                          for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                            lookup(field_to_match.value, "headers")
-                                          ]
-                                          content {
-                                            match_scope       = lookup(headers.value, "match_scope")
-                                            oversize_handling = lookup(headers.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(headers.value, "match_pattern")]
-                                              content {
-                                                included_headers = lookup(match_pattern.value, "included_headers", null)
-                                                excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
-                                    }
-                                    dynamic "text_transformation" {
-                                      for_each = lookup(xss_match_statement.value, "text_transformation")
-                                      content {
-                                        priority = lookup(text_transformation.value, "priority")
-                                        type     = lookup(text_transformation.value, "type")
-                                      }
+                                  dynamic "text_transformation" {
+                                    for_each = lookup(size_constraint_statement.value, "text_transformation")
+                                    content {
+                                      priority = lookup(text_transformation.value, "priority")
+                                      type     = lookup(text_transformation.value, "type")
                                     }
                                   }
                                 }
+                              }
 
-                                dynamic "regex_pattern_set_reference_statement" {
-                                  for_each = lookup(statement.value, "regex_pattern_set_reference_statement", null) == null ? [] : [lookup(statement.value, "regex_pattern_set_reference_statement")]
-                                  content {
-                                    arn = lookup(regex_pattern_set_reference_statement.value, "arn")
+                              dynamic "sqli_match_statement" {
+                                for_each = lookup(not_statement.value, "sqli_match_statement", null) == null ? [] : [lookup(not_statement.value, "sqli_match_statement")]
+                                content {
+                                  dynamic "field_to_match" {
+                                    for_each = lookup(sqli_match_statement.value, "field_to_match", null) == null ? [] : [lookup(sqli_match_statement.value, "field_to_match")]
+                                    content {
+                                      dynamic "all_query_arguments" {
+                                        for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                        content {}
+                                      }
 
-                                    dynamic "field_to_match" {
-                                      for_each = lookup(regex_pattern_set_reference_statement.value, "field_to_match", null) == null ? [] : [lookup(regex_pattern_set_reference_statement.value, "field_to_match")]
-                                      content {
-                                        dynamic "all_query_arguments" {
-                                          for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                          content {}
+                                      dynamic "body" {
+                                        for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                        content {}
+                                      }
+
+                                      dynamic "method" {
+                                        for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                        content {}
+                                      }
+
+                                      dynamic "query_string" {
+                                        for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                        content {}
+                                      }
+
+                                      dynamic "single_header" {
+                                        for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                        content {
+                                          name = lookup(single_header.value, "name")
                                         }
+                                      }
 
-                                        dynamic "body" {
-                                          for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                          content {}
+                                      dynamic "single_query_argument" {
+                                        for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                        content {
+                                          name = lookup(single_query_argument.value, "name")
                                         }
+                                      }
 
-                                        dynamic "method" {
-                                          for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                          content {}
-                                        }
+                                      dynamic "uri_path" {
+                                        for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                        content {}
+                                      }
 
-                                        dynamic "query_string" {
-                                          for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                          content {}
-                                        }
+                                      dynamic "cookies" {
+                                        for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                        content {
+                                          match_scope       = lookup(cookies.value, "match_scope")
+                                          oversize_handling = lookup(cookies.value, "oversize_handling")
 
-                                        dynamic "single_header" {
-                                          for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                          content {
-                                            name = lookup(single_header.value, "name")
-                                          }
-                                        }
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(cookies.value, "match_pattern")]
+                                            content {
+                                              included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                              excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
 
-                                        dynamic "single_query_argument" {
-                                          for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                          content {
-                                            name = lookup(single_query_argument.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "uri_path" {
-                                          for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                          content {}
-                                        }
-
-                                        dynamic "cookies" {
-                                          for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                          content {
-                                            match_scope       = lookup(cookies.value, "match_scope")
-                                            oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(cookies.value, "match_pattern")]
-                                              content {
-                                                included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                                excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-
-                                        dynamic "headers" {
-                                          for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                            lookup(field_to_match.value, "headers")
-                                          ]
-                                          content {
-                                            match_scope       = lookup(headers.value, "match_scope")
-                                            oversize_handling = lookup(headers.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(headers.value, "match_pattern")]
-                                              content {
-                                                included_headers = lookup(match_pattern.value, "included_headers", null)
-                                                excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
                                               }
                                             }
                                           }
                                         }
                                       }
-                                    }
-                                    dynamic "text_transformation" {
-                                      for_each = lookup(regex_pattern_set_reference_statement.value, "text_transformation")
-                                      content {
-                                        priority = lookup(text_transformation.value, "priority")
-                                        type     = lookup(text_transformation.value, "type")
+
+                                      dynamic "headers" {
+                                        for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                          lookup(field_to_match.value, "headers")
+                                        ]
+                                        content {
+                                          match_scope       = lookup(headers.value, "match_scope")
+                                          oversize_handling = lookup(headers.value, "oversize_handling")
+
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(headers.value, "match_pattern")]
+                                            content {
+                                              included_headers = lookup(match_pattern.value, "included_headers", null)
+                                              excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
+                                              }
+                                            }
+                                          }
+                                        }
                                       }
                                     }
                                   }
+                                  dynamic "text_transformation" {
+                                    for_each = lookup(sqli_match_statement.value, "text_transformation")
+                                    content {
+                                      priority = lookup(text_transformation.value, "priority")
+                                      type     = lookup(text_transformation.value, "type")
+                                    }
+                                  }
                                 }
+                              }
 
-                                dynamic "regex_match_statement" {
-                                  for_each = lookup(statement.value, "regex_match_statement", null) == null ? [] : [lookup(statement.value, "regex_match_statement")]
-                                  content {
-                                    regex_string = lookup(regex_match_statement.value, "regex_string")
+                              dynamic "xss_match_statement" {
+                                for_each = lookup(not_statement.value, "xss_match_statement", null) == null ? [] : [lookup(not_statement.value, "xss_match_statement")]
+                                content {
+                                  dynamic "field_to_match" {
+                                    for_each = lookup(xss_match_statement.value, "field_to_match", null) == null ? [] : [lookup(xss_match_statement.value, "field_to_match")]
+                                    content {
+                                      dynamic "all_query_arguments" {
+                                        for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                        content {}
+                                      }
 
-                                    dynamic "field_to_match" {
-                                      for_each = lookup(regex_match_statement.value, "field_to_match", null) == null ? [] : [lookup(regex_match_statement.value, "field_to_match")]
-                                      content {
-                                        dynamic "all_query_arguments" {
-                                          for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                          content {}
+                                      dynamic "body" {
+                                        for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                        content {}
+                                      }
+
+                                      dynamic "method" {
+                                        for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                        content {}
+                                      }
+
+                                      dynamic "query_string" {
+                                        for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                        content {}
+                                      }
+
+                                      dynamic "single_header" {
+                                        for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                        content {
+                                          name = lookup(single_header.value, "name")
                                         }
+                                      }
 
-                                        dynamic "body" {
-                                          for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                          content {}
+                                      dynamic "single_query_argument" {
+                                        for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                        content {
+                                          name = lookup(single_query_argument.value, "name")
                                         }
+                                      }
 
-                                        dynamic "method" {
-                                          for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                          content {}
-                                        }
+                                      dynamic "uri_path" {
+                                        for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                        content {}
+                                      }
 
-                                        dynamic "query_string" {
-                                          for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                          content {}
-                                        }
+                                      dynamic "cookies" {
+                                        for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                        content {
+                                          match_scope       = lookup(cookies.value, "match_scope")
+                                          oversize_handling = lookup(cookies.value, "oversize_handling")
 
-                                        dynamic "single_header" {
-                                          for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                          content {
-                                            name = lookup(single_header.value, "name")
-                                          }
-                                        }
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(cookies.value, "match_pattern")]
+                                            content {
+                                              included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                              excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
 
-                                        dynamic "single_query_argument" {
-                                          for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                          content {
-                                            name = lookup(single_query_argument.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "uri_path" {
-                                          for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                          content {}
-                                        }
-
-                                        dynamic "cookies" {
-                                          for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                          content {
-                                            match_scope       = lookup(cookies.value, "match_scope")
-                                            oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(cookies.value, "match_pattern")]
-                                              content {
-                                                included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                                excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
                                               }
                                             }
                                           }
                                         }
+                                      }
 
-                                        dynamic "headers" {
-                                          for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                            lookup(field_to_match.value, "headers")
-                                          ]
-                                          content {
-                                            match_scope       = lookup(headers.value, "match_scope")
-                                            oversize_handling = lookup(headers.value, "oversize_handling")
+                                      dynamic "headers" {
+                                        for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                          lookup(field_to_match.value, "headers")
+                                        ]
+                                        content {
+                                          match_scope       = lookup(headers.value, "match_scope")
+                                          oversize_handling = lookup(headers.value, "oversize_handling")
 
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(headers.value, "match_pattern")]
-                                              content {
-                                                included_headers = lookup(match_pattern.value, "included_headers", null)
-                                                excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(headers.value, "match_pattern")]
+                                            content {
+                                              included_headers = lookup(match_pattern.value, "included_headers", null)
+                                              excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
 
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
                                               }
                                             }
                                           }
                                         }
                                       }
                                     }
-                                    dynamic "text_transformation" {
-                                      for_each = lookup(regex_match_statement.value, "text_transformation")
-                                      content {
-                                        priority = lookup(text_transformation.value, "priority")
-                                        type     = lookup(text_transformation.value, "type")
+                                  }
+                                  dynamic "text_transformation" {
+                                    for_each = lookup(xss_match_statement.value, "text_transformation")
+                                    content {
+                                      priority = lookup(text_transformation.value, "priority")
+                                      type     = lookup(text_transformation.value, "type")
+                                    }
+                                  }
+                                }
+                              }
+
+                              dynamic "regex_pattern_set_reference_statement" {
+                                for_each = lookup(not_statement.value, "regex_pattern_set_reference_statement", null) == null ? [] : [lookup(not_statement.value, "regex_pattern_set_reference_statement")]
+                                content {
+                                  arn = lookup(regex_pattern_set_reference_statement.value, "arn")
+
+                                  dynamic "field_to_match" {
+                                    for_each = lookup(regex_pattern_set_reference_statement.value, "field_to_match", null) == null ? [] : [lookup(regex_pattern_set_reference_statement.value, "field_to_match")]
+                                    content {
+                                      dynamic "all_query_arguments" {
+                                        for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                        content {}
                                       }
+
+                                      dynamic "body" {
+                                        for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                        content {}
+                                      }
+
+                                      dynamic "method" {
+                                        for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                        content {}
+                                      }
+
+                                      dynamic "query_string" {
+                                        for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                        content {}
+                                      }
+
+                                      dynamic "single_header" {
+                                        for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                        content {
+                                          name = lookup(single_header.value, "name")
+                                        }
+                                      }
+
+                                      dynamic "single_query_argument" {
+                                        for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                        content {
+                                          name = lookup(single_query_argument.value, "name")
+                                        }
+                                      }
+
+                                      dynamic "uri_path" {
+                                        for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                        content {}
+                                      }
+
+                                      dynamic "cookies" {
+                                        for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                        content {
+                                          match_scope       = lookup(cookies.value, "match_scope")
+                                          oversize_handling = lookup(cookies.value, "oversize_handling")
+
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(cookies.value, "match_pattern")]
+                                            content {
+                                              included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                              excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
+
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+
+                                      dynamic "headers" {
+                                        for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                          lookup(field_to_match.value, "headers")
+                                        ]
+                                        content {
+                                          match_scope       = lookup(headers.value, "match_scope")
+                                          oversize_handling = lookup(headers.value, "oversize_handling")
+
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(headers.value, "match_pattern")]
+                                            content {
+                                              included_headers = lookup(match_pattern.value, "included_headers", null)
+                                              excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                  dynamic "text_transformation" {
+                                    for_each = lookup(regex_pattern_set_reference_statement.value, "text_transformation")
+                                    content {
+                                      priority = lookup(text_transformation.value, "priority")
+                                      type     = lookup(text_transformation.value, "type")
+                                    }
+                                  }
+                                }
+                              }
+
+                              dynamic "regex_match_statement" {
+                                for_each = lookup(not_statement.value, "regex_match_statement", null) == null ? [] : [lookup(not_statement.value, "regex_match_statement")]
+                                content {
+                                  regex_string = lookup(regex_match_statement.value, "regex_string")
+
+                                  dynamic "field_to_match" {
+                                    for_each = lookup(regex_match_statement.value, "field_to_match", null) == null ? [] : [lookup(regex_match_statement.value, "field_to_match")]
+                                    content {
+                                      dynamic "all_query_arguments" {
+                                        for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                        content {}
+                                      }
+
+                                      dynamic "body" {
+                                        for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                        content {}
+                                      }
+
+                                      dynamic "method" {
+                                        for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                        content {}
+                                      }
+
+                                      dynamic "query_string" {
+                                        for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                        content {}
+                                      }
+
+                                      dynamic "single_header" {
+                                        for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                        content {
+                                          name = lookup(single_header.value, "name")
+                                        }
+                                      }
+
+                                      dynamic "single_query_argument" {
+                                        for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                        content {
+                                          name = lookup(single_query_argument.value, "name")
+                                        }
+                                      }
+
+                                      dynamic "uri_path" {
+                                        for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                        content {}
+                                      }
+
+                                      dynamic "cookies" {
+                                        for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                        content {
+                                          match_scope       = lookup(cookies.value, "match_scope")
+                                          oversize_handling = lookup(cookies.value, "oversize_handling")
+
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(cookies.value, "match_pattern")]
+                                            content {
+                                              included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                              excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
+
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+
+                                      dynamic "headers" {
+                                        for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                          lookup(field_to_match.value, "headers")
+                                        ]
+                                        content {
+                                          match_scope       = lookup(headers.value, "match_scope")
+                                          oversize_handling = lookup(headers.value, "oversize_handling")
+
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(headers.value, "match_pattern")]
+                                            content {
+                                              included_headers = lookup(match_pattern.value, "included_headers", null)
+                                              excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                  dynamic "text_transformation" {
+                                    for_each = lookup(regex_match_statement.value, "text_transformation")
+                                    content {
+                                      priority = lookup(text_transformation.value, "priority")
+                                      type     = lookup(text_transformation.value, "type")
                                     }
                                   }
                                 }
@@ -10913,654 +10947,651 @@ resource "aws_wafv2_web_acl" "this" {
                         dynamic "not_statement" {
                           for_each = lookup(statement.value, "not_statement", null) == null ? [] : [lookup(statement.value, "not_statement")]
                           content {
-                            dynamic "statement" {
-                              for_each = [lookup(not_statement.value, "statement")]
-                              content {
-                                dynamic "geo_match_statement" {
-                                  for_each = lookup(statement.value, "geo_match_statement", null) == null ? [] : [lookup(statement.value, "geo_match_statement")]
-                                  content {
-                                    country_codes = lookup(geo_match_statement.value, "country_codes")
+                            statement {
+                              dynamic "geo_match_statement" {
+                                for_each = lookup(not_statement.value, "geo_match_statement", null) == null ? [] : [lookup(not_statement.value, "geo_match_statement")]
+                                content {
+                                  country_codes = lookup(geo_match_statement.value, "country_codes")
 
-                                    dynamic "forwarded_ip_config" {
-                                      for_each = lookup(geo_match_statement.value, "forwarded_ip_config", null) == null ? [] : [lookup(geo_match_statement.value, "forwarded_ip_config")]
-                                      content {
-                                        fallback_behavior = lookup(forwarded_ip_config.value, "fallback_behavior")
-                                        header_name       = lookup(forwarded_ip_config.value, "header_name")
-                                      }
+                                  dynamic "forwarded_ip_config" {
+                                    for_each = lookup(geo_match_statement.value, "forwarded_ip_config", null) == null ? [] : [lookup(geo_match_statement.value, "forwarded_ip_config")]
+                                    content {
+                                      fallback_behavior = lookup(forwarded_ip_config.value, "fallback_behavior")
+                                      header_name       = lookup(forwarded_ip_config.value, "header_name")
                                     }
                                   }
                                 }
+                              }
 
-                                dynamic "ip_set_reference_statement" {
-                                  for_each = lookup(statement.value, "ip_set_reference_statement", null) == null ? [] : [lookup(statement.value, "ip_set_reference_statement")]
-                                  content {
-                                    arn = lookup(ip_set_reference_statement.value, "arn")
+                              dynamic "ip_set_reference_statement" {
+                                for_each = lookup(not_statement.value, "ip_set_reference_statement", null) == null ? [] : [lookup(not_statement.value, "ip_set_reference_statement")]
+                                content {
+                                  arn = lookup(ip_set_reference_statement.value, "arn")
 
-                                    dynamic "ip_set_forwarded_ip_config" {
-                                      for_each = lookup(ip_set_reference_statement.value, "ip_set_forwarded_ip_config", null) == null ? [] : [lookup(ip_set_reference_statement.value, "ip_set_forwarded_ip_config")]
-                                      content {
-                                        fallback_behavior = lookup(ip_set_forwarded_ip_config.value, "fallback_behavior")
-                                        header_name       = lookup(ip_set_forwarded_ip_config.value, "header_name")
-                                        position          = lookup(ip_set_forwarded_ip_config.value, "position")
-                                      }
+                                  dynamic "ip_set_forwarded_ip_config" {
+                                    for_each = lookup(ip_set_reference_statement.value, "ip_set_forwarded_ip_config", null) == null ? [] : [lookup(ip_set_reference_statement.value, "ip_set_forwarded_ip_config")]
+                                    content {
+                                      fallback_behavior = lookup(ip_set_forwarded_ip_config.value, "fallback_behavior")
+                                      header_name       = lookup(ip_set_forwarded_ip_config.value, "header_name")
+                                      position          = lookup(ip_set_forwarded_ip_config.value, "position")
                                     }
                                   }
                                 }
+                              }
 
-                                dynamic "label_match_statement" {
-                                  for_each = lookup(statement.value, "label_match_statement", null) == null ? [] : [lookup(statement.value, "label_match_statement")]
-                                  content {
-                                    key   = lookup(label_match_statement.value, "key")
-                                    scope = lookup(label_match_statement.value, "scope")
-                                  }
+                              dynamic "label_match_statement" {
+                                for_each = lookup(not_statement.value, "label_match_statement", null) == null ? [] : [lookup(not_statement.value, "label_match_statement")]
+                                content {
+                                  key   = lookup(label_match_statement.value, "key")
+                                  scope = lookup(label_match_statement.value, "scope")
                                 }
+                              }
 
-                                dynamic "byte_match_statement" {
-                                  for_each = lookup(statement.value, "byte_match_statement", null) == null ? [] : [lookup(statement.value, "byte_match_statement")]
-                                  content {
-                                    positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
-                                    search_string         = lookup(byte_match_statement.value, "search_string")
+                              dynamic "byte_match_statement" {
+                                for_each = lookup(not_statement.value, "byte_match_statement", null) == null ? [] : [lookup(not_statement.value, "byte_match_statement")]
+                                content {
+                                  positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
+                                  search_string         = lookup(byte_match_statement.value, "search_string")
 
-                                    dynamic "field_to_match" {
-                                      for_each = lookup(byte_match_statement.value, "field_to_match", null) == null ? [] : [lookup(byte_match_statement.value, "field_to_match")]
-                                      content {
-                                        dynamic "all_query_arguments" {
-                                          for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                          content {}
+                                  dynamic "field_to_match" {
+                                    for_each = lookup(byte_match_statement.value, "field_to_match", null) == null ? [] : [lookup(byte_match_statement.value, "field_to_match")]
+                                    content {
+                                      dynamic "all_query_arguments" {
+                                        for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                        content {}
+                                      }
+
+                                      dynamic "body" {
+                                        for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                        content {}
+                                      }
+
+                                      dynamic "method" {
+                                        for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                        content {}
+                                      }
+
+                                      dynamic "query_string" {
+                                        for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                        content {}
+                                      }
+
+                                      dynamic "single_header" {
+                                        for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                        content {
+                                          name = lookup(single_header.value, "name")
                                         }
+                                      }
 
-                                        dynamic "body" {
-                                          for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                          content {}
+                                      dynamic "single_query_argument" {
+                                        for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                        content {
+                                          name = lookup(single_query_argument.value, "name")
                                         }
+                                      }
 
-                                        dynamic "method" {
-                                          for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                          content {}
-                                        }
+                                      dynamic "uri_path" {
+                                        for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                        content {}
+                                      }
 
-                                        dynamic "query_string" {
-                                          for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                          content {}
-                                        }
+                                      dynamic "cookies" {
+                                        for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                        content {
+                                          match_scope       = lookup(cookies.value, "match_scope")
+                                          oversize_handling = lookup(cookies.value, "oversize_handling")
 
-                                        dynamic "single_header" {
-                                          for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                          content {
-                                            name = lookup(single_header.value, "name")
-                                          }
-                                        }
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(cookies.value, "match_pattern")]
+                                            content {
+                                              included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                              excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
 
-                                        dynamic "single_query_argument" {
-                                          for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                          content {
-                                            name = lookup(single_query_argument.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "uri_path" {
-                                          for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                          content {}
-                                        }
-
-                                        dynamic "cookies" {
-                                          for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                          content {
-                                            match_scope       = lookup(cookies.value, "match_scope")
-                                            oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(cookies.value, "match_pattern")]
-                                              content {
-                                                included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                                excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-
-                                        dynamic "headers" {
-                                          for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                            lookup(field_to_match.value, "headers")
-                                          ]
-                                          content {
-                                            match_scope       = lookup(headers.value, "match_scope")
-                                            oversize_handling = lookup(headers.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(headers.value, "match_pattern")]
-                                              content {
-                                                included_headers = lookup(match_pattern.value, "included_headers", null)
-                                                excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
                                               }
                                             }
                                           }
                                         }
                                       }
-                                    }
-                                    dynamic "text_transformation" {
-                                      for_each = lookup(byte_match_statement.value, "text_transformation")
-                                      content {
-                                        priority = lookup(text_transformation.value, "priority")
-                                        type     = lookup(text_transformation.value, "type")
+
+                                      dynamic "headers" {
+                                        for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                          lookup(field_to_match.value, "headers")
+                                        ]
+                                        content {
+                                          match_scope       = lookup(headers.value, "match_scope")
+                                          oversize_handling = lookup(headers.value, "oversize_handling")
+
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(headers.value, "match_pattern")]
+                                            content {
+                                              included_headers = lookup(match_pattern.value, "included_headers", null)
+                                              excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
+                                              }
+                                            }
+                                          }
+                                        }
                                       }
                                     }
                                   }
-                                }
-
-                                dynamic "size_constraint_statement" {
-                                  for_each = lookup(statement.value, "size_constraint_statement", null) == null ? [] : [lookup(statement.value, "size_constraint_statement")]
-                                  content {
-                                    comparison_operator = lookup(size_constraint_statement.value, "comparison_operator")
-                                    size                = lookup(size_constraint_statement.value, "size")
-
-                                    dynamic "field_to_match" {
-                                      for_each = lookup(size_constraint_statement.value, "field_to_match", null) == null ? [] : [lookup(size_constraint_statement.value, "field_to_match")]
-                                      content {
-                                        dynamic "all_query_arguments" {
-                                          for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                          content {}
-                                        }
-
-                                        dynamic "body" {
-                                          for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                          content {}
-                                        }
-
-                                        dynamic "method" {
-                                          for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                          content {}
-                                        }
-
-                                        dynamic "query_string" {
-                                          for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                          content {}
-                                        }
-
-                                        dynamic "single_header" {
-                                          for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                          content {
-                                            name = lookup(single_header.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "single_query_argument" {
-                                          for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                          content {
-                                            name = lookup(single_query_argument.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "uri_path" {
-                                          for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                          content {}
-                                        }
-
-                                        dynamic "cookies" {
-                                          for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                          content {
-                                            match_scope       = lookup(cookies.value, "match_scope")
-                                            oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(cookies.value, "match_pattern")]
-                                              content {
-                                                included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                                excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-
-                                        dynamic "headers" {
-                                          for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                            lookup(field_to_match.value, "headers")
-                                          ]
-                                          content {
-                                            match_scope       = lookup(headers.value, "match_scope")
-                                            oversize_handling = lookup(headers.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(headers.value, "match_pattern")]
-                                              content {
-                                                included_headers = lookup(match_pattern.value, "included_headers", null)
-                                                excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
-                                    }
-                                    dynamic "text_transformation" {
-                                      for_each = lookup(size_constraint_statement.value, "text_transformation")
-                                      content {
-                                        priority = lookup(text_transformation.value, "priority")
-                                        type     = lookup(text_transformation.value, "type")
-                                      }
+                                  dynamic "text_transformation" {
+                                    for_each = lookup(byte_match_statement.value, "text_transformation")
+                                    content {
+                                      priority = lookup(text_transformation.value, "priority")
+                                      type     = lookup(text_transformation.value, "type")
                                     }
                                   }
                                 }
+                              }
 
-                                dynamic "sqli_match_statement" {
-                                  for_each = lookup(statement.value, "sqli_match_statement", null) == null ? [] : [lookup(statement.value, "sqli_match_statement")]
-                                  content {
-                                    dynamic "field_to_match" {
-                                      for_each = lookup(sqli_match_statement.value, "field_to_match", null) == null ? [] : [lookup(sqli_match_statement.value, "field_to_match")]
-                                      content {
-                                        dynamic "all_query_arguments" {
-                                          for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                          content {}
+                              dynamic "size_constraint_statement" {
+                                for_each = lookup(not_statement.value, "size_constraint_statement", null) == null ? [] : [lookup(not_statement.value, "size_constraint_statement")]
+                                content {
+                                  comparison_operator = lookup(size_constraint_statement.value, "comparison_operator")
+                                  size                = lookup(size_constraint_statement.value, "size")
+
+                                  dynamic "field_to_match" {
+                                    for_each = lookup(size_constraint_statement.value, "field_to_match", null) == null ? [] : [lookup(size_constraint_statement.value, "field_to_match")]
+                                    content {
+                                      dynamic "all_query_arguments" {
+                                        for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                        content {}
+                                      }
+
+                                      dynamic "body" {
+                                        for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                        content {}
+                                      }
+
+                                      dynamic "method" {
+                                        for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                        content {}
+                                      }
+
+                                      dynamic "query_string" {
+                                        for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                        content {}
+                                      }
+
+                                      dynamic "single_header" {
+                                        for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                        content {
+                                          name = lookup(single_header.value, "name")
                                         }
+                                      }
 
-                                        dynamic "body" {
-                                          for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                          content {}
+                                      dynamic "single_query_argument" {
+                                        for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                        content {
+                                          name = lookup(single_query_argument.value, "name")
                                         }
+                                      }
 
-                                        dynamic "method" {
-                                          for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                          content {}
-                                        }
+                                      dynamic "uri_path" {
+                                        for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                        content {}
+                                      }
 
-                                        dynamic "query_string" {
-                                          for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                          content {}
-                                        }
+                                      dynamic "cookies" {
+                                        for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                        content {
+                                          match_scope       = lookup(cookies.value, "match_scope")
+                                          oversize_handling = lookup(cookies.value, "oversize_handling")
 
-                                        dynamic "single_header" {
-                                          for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                          content {
-                                            name = lookup(single_header.value, "name")
-                                          }
-                                        }
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(cookies.value, "match_pattern")]
+                                            content {
+                                              included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                              excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
 
-                                        dynamic "single_query_argument" {
-                                          for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                          content {
-                                            name = lookup(single_query_argument.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "uri_path" {
-                                          for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                          content {}
-                                        }
-
-                                        dynamic "cookies" {
-                                          for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                          content {
-                                            match_scope       = lookup(cookies.value, "match_scope")
-                                            oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(cookies.value, "match_pattern")]
-                                              content {
-                                                included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                                excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-
-                                        dynamic "headers" {
-                                          for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                            lookup(field_to_match.value, "headers")
-                                          ]
-                                          content {
-                                            match_scope       = lookup(headers.value, "match_scope")
-                                            oversize_handling = lookup(headers.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(headers.value, "match_pattern")]
-                                              content {
-                                                included_headers = lookup(match_pattern.value, "included_headers", null)
-                                                excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
                                               }
                                             }
                                           }
                                         }
                                       }
-                                    }
-                                    dynamic "text_transformation" {
-                                      for_each = lookup(sqli_match_statement.value, "text_transformation")
-                                      content {
-                                        priority = lookup(text_transformation.value, "priority")
-                                        type     = lookup(text_transformation.value, "type")
+
+                                      dynamic "headers" {
+                                        for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                          lookup(field_to_match.value, "headers")
+                                        ]
+                                        content {
+                                          match_scope       = lookup(headers.value, "match_scope")
+                                          oversize_handling = lookup(headers.value, "oversize_handling")
+
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(headers.value, "match_pattern")]
+                                            content {
+                                              included_headers = lookup(match_pattern.value, "included_headers", null)
+                                              excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
+                                              }
+                                            }
+                                          }
+                                        }
                                       }
                                     }
                                   }
-                                }
-
-                                dynamic "xss_match_statement" {
-                                  for_each = lookup(statement.value, "xss_match_statement", null) == null ? [] : [lookup(statement.value, "xss_match_statement")]
-                                  content {
-                                    dynamic "field_to_match" {
-                                      for_each = lookup(xss_match_statement.value, "field_to_match", null) == null ? [] : [lookup(xss_match_statement.value, "field_to_match")]
-                                      content {
-                                        dynamic "all_query_arguments" {
-                                          for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                          content {}
-                                        }
-
-                                        dynamic "body" {
-                                          for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                          content {}
-                                        }
-
-                                        dynamic "method" {
-                                          for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                          content {}
-                                        }
-
-                                        dynamic "query_string" {
-                                          for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                          content {}
-                                        }
-
-                                        dynamic "single_header" {
-                                          for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                          content {
-                                            name = lookup(single_header.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "single_query_argument" {
-                                          for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                          content {
-                                            name = lookup(single_query_argument.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "uri_path" {
-                                          for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                          content {}
-                                        }
-
-                                        dynamic "cookies" {
-                                          for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                          content {
-                                            match_scope       = lookup(cookies.value, "match_scope")
-                                            oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(cookies.value, "match_pattern")]
-                                              content {
-                                                included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                                excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-
-                                        dynamic "headers" {
-                                          for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                            lookup(field_to_match.value, "headers")
-                                          ]
-                                          content {
-                                            match_scope       = lookup(headers.value, "match_scope")
-                                            oversize_handling = lookup(headers.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(headers.value, "match_pattern")]
-                                              content {
-                                                included_headers = lookup(match_pattern.value, "included_headers", null)
-                                                excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-                                      }
-                                    }
-                                    dynamic "text_transformation" {
-                                      for_each = lookup(xss_match_statement.value, "text_transformation")
-                                      content {
-                                        priority = lookup(text_transformation.value, "priority")
-                                        type     = lookup(text_transformation.value, "type")
-                                      }
+                                  dynamic "text_transformation" {
+                                    for_each = lookup(size_constraint_statement.value, "text_transformation")
+                                    content {
+                                      priority = lookup(text_transformation.value, "priority")
+                                      type     = lookup(text_transformation.value, "type")
                                     }
                                   }
                                 }
+                              }
 
-                                dynamic "regex_pattern_set_reference_statement" {
-                                  for_each = lookup(statement.value, "regex_pattern_set_reference_statement", null) == null ? [] : [lookup(statement.value, "regex_pattern_set_reference_statement")]
-                                  content {
-                                    arn = lookup(regex_pattern_set_reference_statement.value, "arn")
+                              dynamic "sqli_match_statement" {
+                                for_each = lookup(not_statement.value, "sqli_match_statement", null) == null ? [] : [lookup(not_statement.value, "sqli_match_statement")]
+                                content {
+                                  dynamic "field_to_match" {
+                                    for_each = lookup(sqli_match_statement.value, "field_to_match", null) == null ? [] : [lookup(sqli_match_statement.value, "field_to_match")]
+                                    content {
+                                      dynamic "all_query_arguments" {
+                                        for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                        content {}
+                                      }
 
-                                    dynamic "field_to_match" {
-                                      for_each = lookup(regex_pattern_set_reference_statement.value, "field_to_match", null) == null ? [] : [lookup(regex_pattern_set_reference_statement.value, "field_to_match")]
-                                      content {
-                                        dynamic "all_query_arguments" {
-                                          for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                          content {}
+                                      dynamic "body" {
+                                        for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                        content {}
+                                      }
+
+                                      dynamic "method" {
+                                        for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                        content {}
+                                      }
+
+                                      dynamic "query_string" {
+                                        for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                        content {}
+                                      }
+
+                                      dynamic "single_header" {
+                                        for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                        content {
+                                          name = lookup(single_header.value, "name")
                                         }
+                                      }
 
-                                        dynamic "body" {
-                                          for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                          content {}
+                                      dynamic "single_query_argument" {
+                                        for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                        content {
+                                          name = lookup(single_query_argument.value, "name")
                                         }
+                                      }
 
-                                        dynamic "method" {
-                                          for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                          content {}
-                                        }
+                                      dynamic "uri_path" {
+                                        for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                        content {}
+                                      }
 
-                                        dynamic "query_string" {
-                                          for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                          content {}
-                                        }
+                                      dynamic "cookies" {
+                                        for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                        content {
+                                          match_scope       = lookup(cookies.value, "match_scope")
+                                          oversize_handling = lookup(cookies.value, "oversize_handling")
 
-                                        dynamic "single_header" {
-                                          for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                          content {
-                                            name = lookup(single_header.value, "name")
-                                          }
-                                        }
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(cookies.value, "match_pattern")]
+                                            content {
+                                              included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                              excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
 
-                                        dynamic "single_query_argument" {
-                                          for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                          content {
-                                            name = lookup(single_query_argument.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "uri_path" {
-                                          for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                          content {}
-                                        }
-
-                                        dynamic "cookies" {
-                                          for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                          content {
-                                            match_scope       = lookup(cookies.value, "match_scope")
-                                            oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(cookies.value, "match_pattern")]
-                                              content {
-                                                included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                                excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
-                                              }
-                                            }
-                                          }
-                                        }
-
-                                        dynamic "headers" {
-                                          for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                            lookup(field_to_match.value, "headers")
-                                          ]
-                                          content {
-                                            match_scope       = lookup(headers.value, "match_scope")
-                                            oversize_handling = lookup(headers.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(headers.value, "match_pattern")]
-                                              content {
-                                                included_headers = lookup(match_pattern.value, "included_headers", null)
-                                                excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
                                               }
                                             }
                                           }
                                         }
                                       }
-                                    }
-                                    dynamic "text_transformation" {
-                                      for_each = lookup(regex_pattern_set_reference_statement.value, "text_transformation")
-                                      content {
-                                        priority = lookup(text_transformation.value, "priority")
-                                        type     = lookup(text_transformation.value, "type")
+
+                                      dynamic "headers" {
+                                        for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                          lookup(field_to_match.value, "headers")
+                                        ]
+                                        content {
+                                          match_scope       = lookup(headers.value, "match_scope")
+                                          oversize_handling = lookup(headers.value, "oversize_handling")
+
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(headers.value, "match_pattern")]
+                                            content {
+                                              included_headers = lookup(match_pattern.value, "included_headers", null)
+                                              excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
+                                              }
+                                            }
+                                          }
+                                        }
                                       }
                                     }
                                   }
+                                  dynamic "text_transformation" {
+                                    for_each = lookup(sqli_match_statement.value, "text_transformation")
+                                    content {
+                                      priority = lookup(text_transformation.value, "priority")
+                                      type     = lookup(text_transformation.value, "type")
+                                    }
+                                  }
                                 }
+                              }
 
-                                dynamic "regex_match_statement" {
-                                  for_each = lookup(statement.value, "regex_match_statement", null) == null ? [] : [lookup(statement.value, "regex_match_statement")]
-                                  content {
-                                    regex_string = lookup(regex_match_statement.value, "regex_string")
+                              dynamic "xss_match_statement" {
+                                for_each = lookup(not_statement.value, "xss_match_statement", null) == null ? [] : [lookup(not_statement.value, "xss_match_statement")]
+                                content {
+                                  dynamic "field_to_match" {
+                                    for_each = lookup(xss_match_statement.value, "field_to_match", null) == null ? [] : [lookup(xss_match_statement.value, "field_to_match")]
+                                    content {
+                                      dynamic "all_query_arguments" {
+                                        for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                        content {}
+                                      }
 
-                                    dynamic "field_to_match" {
-                                      for_each = lookup(regex_match_statement.value, "field_to_match", null) == null ? [] : [lookup(regex_match_statement.value, "field_to_match")]
-                                      content {
-                                        dynamic "all_query_arguments" {
-                                          for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                          content {}
+                                      dynamic "body" {
+                                        for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                        content {}
+                                      }
+
+                                      dynamic "method" {
+                                        for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                        content {}
+                                      }
+
+                                      dynamic "query_string" {
+                                        for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                        content {}
+                                      }
+
+                                      dynamic "single_header" {
+                                        for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                        content {
+                                          name = lookup(single_header.value, "name")
                                         }
+                                      }
 
-                                        dynamic "body" {
-                                          for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                          content {}
+                                      dynamic "single_query_argument" {
+                                        for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                        content {
+                                          name = lookup(single_query_argument.value, "name")
                                         }
+                                      }
 
-                                        dynamic "method" {
-                                          for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                          content {}
-                                        }
+                                      dynamic "uri_path" {
+                                        for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                        content {}
+                                      }
 
-                                        dynamic "query_string" {
-                                          for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                          content {}
-                                        }
+                                      dynamic "cookies" {
+                                        for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                        content {
+                                          match_scope       = lookup(cookies.value, "match_scope")
+                                          oversize_handling = lookup(cookies.value, "oversize_handling")
 
-                                        dynamic "single_header" {
-                                          for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                          content {
-                                            name = lookup(single_header.value, "name")
-                                          }
-                                        }
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(cookies.value, "match_pattern")]
+                                            content {
+                                              included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                              excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
 
-                                        dynamic "single_query_argument" {
-                                          for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                          content {
-                                            name = lookup(single_query_argument.value, "name")
-                                          }
-                                        }
-
-                                        dynamic "uri_path" {
-                                          for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                          content {}
-                                        }
-
-                                        dynamic "cookies" {
-                                          for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                          content {
-                                            match_scope       = lookup(cookies.value, "match_scope")
-                                            oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(cookies.value, "match_pattern")]
-                                              content {
-                                                included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                                excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
                                               }
                                             }
                                           }
                                         }
+                                      }
 
-                                        dynamic "headers" {
-                                          for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                            lookup(field_to_match.value, "headers")
-                                          ]
-                                          content {
-                                            match_scope       = lookup(headers.value, "match_scope")
-                                            oversize_handling = lookup(headers.value, "oversize_handling")
+                                      dynamic "headers" {
+                                        for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                          lookup(field_to_match.value, "headers")
+                                        ]
+                                        content {
+                                          match_scope       = lookup(headers.value, "match_scope")
+                                          oversize_handling = lookup(headers.value, "oversize_handling")
 
-                                            dynamic "match_pattern" {
-                                              for_each = [lookup(headers.value, "match_pattern")]
-                                              content {
-                                                included_headers = lookup(match_pattern.value, "included_headers", null)
-                                                excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(headers.value, "match_pattern")]
+                                            content {
+                                              included_headers = lookup(match_pattern.value, "included_headers", null)
+                                              excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
 
-                                                dynamic "all" {
-                                                  for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                                  content {}
-                                                }
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
                                               }
                                             }
                                           }
                                         }
                                       }
                                     }
-                                    dynamic "text_transformation" {
-                                      for_each = lookup(regex_match_statement.value, "text_transformation")
-                                      content {
-                                        priority = lookup(text_transformation.value, "priority")
-                                        type     = lookup(text_transformation.value, "type")
+                                  }
+                                  dynamic "text_transformation" {
+                                    for_each = lookup(xss_match_statement.value, "text_transformation")
+                                    content {
+                                      priority = lookup(text_transformation.value, "priority")
+                                      type     = lookup(text_transformation.value, "type")
+                                    }
+                                  }
+                                }
+                              }
+
+                              dynamic "regex_pattern_set_reference_statement" {
+                                for_each = lookup(not_statement.value, "regex_pattern_set_reference_statement", null) == null ? [] : [lookup(not_statement.value, "regex_pattern_set_reference_statement")]
+                                content {
+                                  arn = lookup(regex_pattern_set_reference_statement.value, "arn")
+
+                                  dynamic "field_to_match" {
+                                    for_each = lookup(regex_pattern_set_reference_statement.value, "field_to_match", null) == null ? [] : [lookup(regex_pattern_set_reference_statement.value, "field_to_match")]
+                                    content {
+                                      dynamic "all_query_arguments" {
+                                        for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                        content {}
                                       }
+
+                                      dynamic "body" {
+                                        for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                        content {}
+                                      }
+
+                                      dynamic "method" {
+                                        for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                        content {}
+                                      }
+
+                                      dynamic "query_string" {
+                                        for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                        content {}
+                                      }
+
+                                      dynamic "single_header" {
+                                        for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                        content {
+                                          name = lookup(single_header.value, "name")
+                                        }
+                                      }
+
+                                      dynamic "single_query_argument" {
+                                        for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                        content {
+                                          name = lookup(single_query_argument.value, "name")
+                                        }
+                                      }
+
+                                      dynamic "uri_path" {
+                                        for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                        content {}
+                                      }
+
+                                      dynamic "cookies" {
+                                        for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                        content {
+                                          match_scope       = lookup(cookies.value, "match_scope")
+                                          oversize_handling = lookup(cookies.value, "oversize_handling")
+
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(cookies.value, "match_pattern")]
+                                            content {
+                                              included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                              excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
+
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+
+                                      dynamic "headers" {
+                                        for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                          lookup(field_to_match.value, "headers")
+                                        ]
+                                        content {
+                                          match_scope       = lookup(headers.value, "match_scope")
+                                          oversize_handling = lookup(headers.value, "oversize_handling")
+
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(headers.value, "match_pattern")]
+                                            content {
+                                              included_headers = lookup(match_pattern.value, "included_headers", null)
+                                              excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                  dynamic "text_transformation" {
+                                    for_each = lookup(regex_pattern_set_reference_statement.value, "text_transformation")
+                                    content {
+                                      priority = lookup(text_transformation.value, "priority")
+                                      type     = lookup(text_transformation.value, "type")
+                                    }
+                                  }
+                                }
+                              }
+
+                              dynamic "regex_match_statement" {
+                                for_each = lookup(not_statement.value, "regex_match_statement", null) == null ? [] : [lookup(not_statement.value, "regex_match_statement")]
+                                content {
+                                  regex_string = lookup(regex_match_statement.value, "regex_string")
+
+                                  dynamic "field_to_match" {
+                                    for_each = lookup(regex_match_statement.value, "field_to_match", null) == null ? [] : [lookup(regex_match_statement.value, "field_to_match")]
+                                    content {
+                                      dynamic "all_query_arguments" {
+                                        for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                        content {}
+                                      }
+
+                                      dynamic "body" {
+                                        for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                        content {}
+                                      }
+
+                                      dynamic "method" {
+                                        for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                        content {}
+                                      }
+
+                                      dynamic "query_string" {
+                                        for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                        content {}
+                                      }
+
+                                      dynamic "single_header" {
+                                        for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                        content {
+                                          name = lookup(single_header.value, "name")
+                                        }
+                                      }
+
+                                      dynamic "single_query_argument" {
+                                        for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                        content {
+                                          name = lookup(single_query_argument.value, "name")
+                                        }
+                                      }
+
+                                      dynamic "uri_path" {
+                                        for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                        content {}
+                                      }
+
+                                      dynamic "cookies" {
+                                        for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                        content {
+                                          match_scope       = lookup(cookies.value, "match_scope")
+                                          oversize_handling = lookup(cookies.value, "oversize_handling")
+
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(cookies.value, "match_pattern")]
+                                            content {
+                                              included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                              excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
+
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+
+                                      dynamic "headers" {
+                                        for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                          lookup(field_to_match.value, "headers")
+                                        ]
+                                        content {
+                                          match_scope       = lookup(headers.value, "match_scope")
+                                          oversize_handling = lookup(headers.value, "oversize_handling")
+
+                                          dynamic "match_pattern" {
+                                            for_each = [lookup(headers.value, "match_pattern")]
+                                            content {
+                                              included_headers = lookup(match_pattern.value, "included_headers", null)
+                                              excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+
+                                              dynamic "all" {
+                                                for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                                content {}
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                  dynamic "text_transformation" {
+                                    for_each = lookup(regex_match_statement.value, "text_transformation")
+                                    content {
+                                      priority = lookup(text_transformation.value, "priority")
+                                      type     = lookup(text_transformation.value, "type")
                                     }
                                   }
                                 }
@@ -11576,654 +11607,651 @@ resource "aws_wafv2_web_acl" "this" {
                 dynamic "not_statement" {
                   for_each = lookup(scope_down_statement.value, "not_statement", null) == null ? [] : [lookup(scope_down_statement.value, "not_statement")]
                   content {
-                    dynamic "statement" {
-                      for_each = lookup(not_statement.value, "statements")
-                      content {
-                        dynamic "geo_match_statement" {
-                          for_each = lookup(statement.value, "geo_match_statement", null) == null ? [] : [lookup(statement.value, "geo_match_statement")]
-                          content {
-                            country_codes = lookup(geo_match_statement.value, "country_codes")
+                    statement {
+                      dynamic "geo_match_statement" {
+                        for_each = lookup(not_statement.value, "geo_match_statement", null) == null ? [] : [lookup(not_statement.value, "geo_match_statement")]
+                        content {
+                          country_codes = lookup(geo_match_statement.value, "country_codes")
 
-                            dynamic "forwarded_ip_config" {
-                              for_each = lookup(geo_match_statement.value, "forwarded_ip_config", null) == null ? [] : [lookup(geo_match_statement.value, "forwarded_ip_config")]
-                              content {
-                                fallback_behavior = lookup(forwarded_ip_config.value, "fallback_behavior")
-                                header_name       = lookup(forwarded_ip_config.value, "header_name")
-                              }
+                          dynamic "forwarded_ip_config" {
+                            for_each = lookup(geo_match_statement.value, "forwarded_ip_config", null) == null ? [] : [lookup(geo_match_statement.value, "forwarded_ip_config")]
+                            content {
+                              fallback_behavior = lookup(forwarded_ip_config.value, "fallback_behavior")
+                              header_name       = lookup(forwarded_ip_config.value, "header_name")
                             }
                           }
                         }
+                      }
 
-                        dynamic "ip_set_reference_statement" {
-                          for_each = lookup(statement.value, "ip_set_reference_statement", null) == null ? [] : [lookup(statement.value, "ip_set_reference_statement")]
-                          content {
-                            arn = lookup(ip_set_reference_statement.value, "arn")
+                      dynamic "ip_set_reference_statement" {
+                        for_each = lookup(not_statement.value, "ip_set_reference_statement", null) == null ? [] : [lookup(not_statement.value, "ip_set_reference_statement")]
+                        content {
+                          arn = lookup(ip_set_reference_statement.value, "arn")
 
-                            dynamic "ip_set_forwarded_ip_config" {
-                              for_each = lookup(ip_set_reference_statement.value, "ip_set_forwarded_ip_config", null) == null ? [] : [lookup(ip_set_reference_statement.value, "ip_set_forwarded_ip_config")]
-                              content {
-                                fallback_behavior = lookup(ip_set_forwarded_ip_config.value, "fallback_behavior")
-                                header_name       = lookup(ip_set_forwarded_ip_config.value, "header_name")
-                                position          = lookup(ip_set_forwarded_ip_config.value, "position")
-                              }
+                          dynamic "ip_set_forwarded_ip_config" {
+                            for_each = lookup(ip_set_reference_statement.value, "ip_set_forwarded_ip_config", null) == null ? [] : [lookup(ip_set_reference_statement.value, "ip_set_forwarded_ip_config")]
+                            content {
+                              fallback_behavior = lookup(ip_set_forwarded_ip_config.value, "fallback_behavior")
+                              header_name       = lookup(ip_set_forwarded_ip_config.value, "header_name")
+                              position          = lookup(ip_set_forwarded_ip_config.value, "position")
                             }
                           }
                         }
+                      }
 
-                        dynamic "label_match_statement" {
-                          for_each = lookup(statement.value, "label_match_statement", null) == null ? [] : [lookup(statement.value, "label_match_statement")]
-                          content {
-                            key   = lookup(label_match_statement.value, "key")
-                            scope = lookup(label_match_statement.value, "scope")
-                          }
+                      dynamic "label_match_statement" {
+                        for_each = lookup(not_statement.value, "label_match_statement", null) == null ? [] : [lookup(not_statement.value, "label_match_statement")]
+                        content {
+                          key   = lookup(label_match_statement.value, "key")
+                          scope = lookup(label_match_statement.value, "scope")
                         }
+                      }
 
-                        dynamic "byte_match_statement" {
-                          for_each = lookup(statement.value, "byte_match_statement", null) == null ? [] : [lookup(statement.value, "byte_match_statement")]
-                          content {
-                            positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
-                            search_string         = lookup(byte_match_statement.value, "search_string")
+                      dynamic "byte_match_statement" {
+                        for_each = lookup(not_statement.value, "byte_match_statement", null) == null ? [] : [lookup(not_statement.value, "byte_match_statement")]
+                        content {
+                          positional_constraint = lookup(byte_match_statement.value, "positional_constraint")
+                          search_string         = lookup(byte_match_statement.value, "search_string")
 
-                            dynamic "field_to_match" {
-                              for_each = lookup(byte_match_statement.value, "field_to_match", null) == null ? [] : [lookup(byte_match_statement.value, "field_to_match")]
-                              content {
-                                dynamic "all_query_arguments" {
-                                  for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                  content {}
+                          dynamic "field_to_match" {
+                            for_each = lookup(byte_match_statement.value, "field_to_match", null) == null ? [] : [lookup(byte_match_statement.value, "field_to_match")]
+                            content {
+                              dynamic "all_query_arguments" {
+                                for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                content {}
+                              }
+
+                              dynamic "body" {
+                                for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                content {}
+                              }
+
+                              dynamic "method" {
+                                for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                content {}
+                              }
+
+                              dynamic "query_string" {
+                                for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                content {}
+                              }
+
+                              dynamic "single_header" {
+                                for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                content {
+                                  name = lookup(single_header.value, "name")
                                 }
+                              }
 
-                                dynamic "body" {
-                                  for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                  content {}
+                              dynamic "single_query_argument" {
+                                for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                content {
+                                  name = lookup(single_query_argument.value, "name")
                                 }
+                              }
 
-                                dynamic "method" {
-                                  for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                  content {}
-                                }
+                              dynamic "uri_path" {
+                                for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                content {}
+                              }
 
-                                dynamic "query_string" {
-                                  for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                  content {}
-                                }
+                              dynamic "cookies" {
+                                for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                content {
+                                  match_scope       = lookup(cookies.value, "match_scope")
+                                  oversize_handling = lookup(cookies.value, "oversize_handling")
 
-                                dynamic "single_header" {
-                                  for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                  content {
-                                    name = lookup(single_header.value, "name")
-                                  }
-                                }
+                                  dynamic "match_pattern" {
+                                    for_each = [lookup(cookies.value, "match_pattern")]
+                                    content {
+                                      included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                      excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
 
-                                dynamic "single_query_argument" {
-                                  for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                  content {
-                                    name = lookup(single_query_argument.value, "name")
-                                  }
-                                }
-
-                                dynamic "uri_path" {
-                                  for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                  content {}
-                                }
-
-                                dynamic "cookies" {
-                                  for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                  content {
-                                    match_scope       = lookup(cookies.value, "match_scope")
-                                    oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                    dynamic "match_pattern" {
-                                      for_each = [lookup(cookies.value, "match_pattern")]
-                                      content {
-                                        included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                        excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                        dynamic "all" {
-                                          for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                          content {}
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-
-                                dynamic "headers" {
-                                  for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                    lookup(field_to_match.value, "headers")
-                                  ]
-                                  content {
-                                    match_scope       = lookup(headers.value, "match_scope")
-                                    oversize_handling = lookup(headers.value, "oversize_handling")
-
-                                    dynamic "match_pattern" {
-                                      for_each = [lookup(headers.value, "match_pattern")]
-                                      content {
-                                        included_headers = lookup(match_pattern.value, "included_headers", null)
-                                        excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
-
-                                        dynamic "all" {
-                                          for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                          content {}
-                                        }
+                                      dynamic "all" {
+                                        for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                        content {}
                                       }
                                     }
                                   }
                                 }
                               }
-                            }
-                            dynamic "text_transformation" {
-                              for_each = lookup(byte_match_statement.value, "text_transformation")
-                              content {
-                                priority = lookup(text_transformation.value, "priority")
-                                type     = lookup(text_transformation.value, "type")
+
+                              dynamic "headers" {
+                                for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                  lookup(field_to_match.value, "headers")
+                                ]
+                                content {
+                                  match_scope       = lookup(headers.value, "match_scope")
+                                  oversize_handling = lookup(headers.value, "oversize_handling")
+
+                                  dynamic "match_pattern" {
+                                    for_each = [lookup(headers.value, "match_pattern")]
+                                    content {
+                                      included_headers = lookup(match_pattern.value, "included_headers", null)
+                                      excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+
+                                      dynamic "all" {
+                                        for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                        content {}
+                                      }
+                                    }
+                                  }
+                                }
                               }
                             }
                           }
-                        }
-
-                        dynamic "size_constraint_statement" {
-                          for_each = lookup(statement.value, "size_constraint_statement", null) == null ? [] : [lookup(statement.value, "size_constraint_statement")]
-                          content {
-                            comparison_operator = lookup(size_constraint_statement.value, "comparison_operator")
-                            size                = lookup(size_constraint_statement.value, "size")
-
-                            dynamic "field_to_match" {
-                              for_each = lookup(size_constraint_statement.value, "field_to_match", null) == null ? [] : [lookup(size_constraint_statement.value, "field_to_match")]
-                              content {
-                                dynamic "all_query_arguments" {
-                                  for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                  content {}
-                                }
-
-                                dynamic "body" {
-                                  for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                  content {}
-                                }
-
-                                dynamic "method" {
-                                  for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                  content {}
-                                }
-
-                                dynamic "query_string" {
-                                  for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                  content {}
-                                }
-
-                                dynamic "single_header" {
-                                  for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                  content {
-                                    name = lookup(single_header.value, "name")
-                                  }
-                                }
-
-                                dynamic "single_query_argument" {
-                                  for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                  content {
-                                    name = lookup(single_query_argument.value, "name")
-                                  }
-                                }
-
-                                dynamic "uri_path" {
-                                  for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                  content {}
-                                }
-
-                                dynamic "cookies" {
-                                  for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                  content {
-                                    match_scope       = lookup(cookies.value, "match_scope")
-                                    oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                    dynamic "match_pattern" {
-                                      for_each = [lookup(cookies.value, "match_pattern")]
-                                      content {
-                                        included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                        excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                        dynamic "all" {
-                                          for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                          content {}
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-
-                                dynamic "headers" {
-                                  for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                    lookup(field_to_match.value, "headers")
-                                  ]
-                                  content {
-                                    match_scope       = lookup(headers.value, "match_scope")
-                                    oversize_handling = lookup(headers.value, "oversize_handling")
-
-                                    dynamic "match_pattern" {
-                                      for_each = [lookup(headers.value, "match_pattern")]
-                                      content {
-                                        included_headers = lookup(match_pattern.value, "included_headers", null)
-                                        excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
-
-                                        dynamic "all" {
-                                          for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                          content {}
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                            dynamic "text_transformation" {
-                              for_each = lookup(size_constraint_statement.value, "text_transformation")
-                              content {
-                                priority = lookup(text_transformation.value, "priority")
-                                type     = lookup(text_transformation.value, "type")
-                              }
+                          dynamic "text_transformation" {
+                            for_each = lookup(byte_match_statement.value, "text_transformation")
+                            content {
+                              priority = lookup(text_transformation.value, "priority")
+                              type     = lookup(text_transformation.value, "type")
                             }
                           }
                         }
+                      }
 
-                        dynamic "sqli_match_statement" {
-                          for_each = lookup(statement.value, "sqli_match_statement", null) == null ? [] : [lookup(statement.value, "sqli_match_statement")]
-                          content {
-                            dynamic "field_to_match" {
-                              for_each = lookup(sqli_match_statement.value, "field_to_match", null) == null ? [] : [lookup(sqli_match_statement.value, "field_to_match")]
-                              content {
-                                dynamic "all_query_arguments" {
-                                  for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                  content {}
+                      dynamic "size_constraint_statement" {
+                        for_each = lookup(not_statement.value, "size_constraint_statement", null) == null ? [] : [lookup(not_statement.value, "size_constraint_statement")]
+                        content {
+                          comparison_operator = lookup(size_constraint_statement.value, "comparison_operator")
+                          size                = lookup(size_constraint_statement.value, "size")
+
+                          dynamic "field_to_match" {
+                            for_each = lookup(size_constraint_statement.value, "field_to_match", null) == null ? [] : [lookup(size_constraint_statement.value, "field_to_match")]
+                            content {
+                              dynamic "all_query_arguments" {
+                                for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                content {}
+                              }
+
+                              dynamic "body" {
+                                for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                content {}
+                              }
+
+                              dynamic "method" {
+                                for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                content {}
+                              }
+
+                              dynamic "query_string" {
+                                for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                content {}
+                              }
+
+                              dynamic "single_header" {
+                                for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                content {
+                                  name = lookup(single_header.value, "name")
                                 }
+                              }
 
-                                dynamic "body" {
-                                  for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                  content {}
+                              dynamic "single_query_argument" {
+                                for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                content {
+                                  name = lookup(single_query_argument.value, "name")
                                 }
+                              }
 
-                                dynamic "method" {
-                                  for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                  content {}
-                                }
+                              dynamic "uri_path" {
+                                for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                content {}
+                              }
 
-                                dynamic "query_string" {
-                                  for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                  content {}
-                                }
+                              dynamic "cookies" {
+                                for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                content {
+                                  match_scope       = lookup(cookies.value, "match_scope")
+                                  oversize_handling = lookup(cookies.value, "oversize_handling")
 
-                                dynamic "single_header" {
-                                  for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                  content {
-                                    name = lookup(single_header.value, "name")
-                                  }
-                                }
+                                  dynamic "match_pattern" {
+                                    for_each = [lookup(cookies.value, "match_pattern")]
+                                    content {
+                                      included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                      excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
 
-                                dynamic "single_query_argument" {
-                                  for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                  content {
-                                    name = lookup(single_query_argument.value, "name")
-                                  }
-                                }
-
-                                dynamic "uri_path" {
-                                  for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                  content {}
-                                }
-
-                                dynamic "cookies" {
-                                  for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                  content {
-                                    match_scope       = lookup(cookies.value, "match_scope")
-                                    oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                    dynamic "match_pattern" {
-                                      for_each = [lookup(cookies.value, "match_pattern")]
-                                      content {
-                                        included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                        excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                        dynamic "all" {
-                                          for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                          content {}
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-
-                                dynamic "headers" {
-                                  for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                    lookup(field_to_match.value, "headers")
-                                  ]
-                                  content {
-                                    match_scope       = lookup(headers.value, "match_scope")
-                                    oversize_handling = lookup(headers.value, "oversize_handling")
-
-                                    dynamic "match_pattern" {
-                                      for_each = [lookup(headers.value, "match_pattern")]
-                                      content {
-                                        included_headers = lookup(match_pattern.value, "included_headers", null)
-                                        excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
-
-                                        dynamic "all" {
-                                          for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                          content {}
-                                        }
+                                      dynamic "all" {
+                                        for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                        content {}
                                       }
                                     }
                                   }
                                 }
                               }
-                            }
-                            dynamic "text_transformation" {
-                              for_each = lookup(sqli_match_statement.value, "text_transformation")
-                              content {
-                                priority = lookup(text_transformation.value, "priority")
-                                type     = lookup(text_transformation.value, "type")
+
+                              dynamic "headers" {
+                                for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                  lookup(field_to_match.value, "headers")
+                                ]
+                                content {
+                                  match_scope       = lookup(headers.value, "match_scope")
+                                  oversize_handling = lookup(headers.value, "oversize_handling")
+
+                                  dynamic "match_pattern" {
+                                    for_each = [lookup(headers.value, "match_pattern")]
+                                    content {
+                                      included_headers = lookup(match_pattern.value, "included_headers", null)
+                                      excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+
+                                      dynamic "all" {
+                                        for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                        content {}
+                                      }
+                                    }
+                                  }
+                                }
                               }
                             }
                           }
-                        }
-
-                        dynamic "xss_match_statement" {
-                          for_each = lookup(statement.value, "xss_match_statement", null) == null ? [] : [lookup(statement.value, "xss_match_statement")]
-                          content {
-                            dynamic "field_to_match" {
-                              for_each = lookup(xss_match_statement.value, "field_to_match", null) == null ? [] : [lookup(xss_match_statement.value, "field_to_match")]
-                              content {
-                                dynamic "all_query_arguments" {
-                                  for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                  content {}
-                                }
-
-                                dynamic "body" {
-                                  for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                  content {}
-                                }
-
-                                dynamic "method" {
-                                  for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                  content {}
-                                }
-
-                                dynamic "query_string" {
-                                  for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                  content {}
-                                }
-
-                                dynamic "single_header" {
-                                  for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                  content {
-                                    name = lookup(single_header.value, "name")
-                                  }
-                                }
-
-                                dynamic "single_query_argument" {
-                                  for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                  content {
-                                    name = lookup(single_query_argument.value, "name")
-                                  }
-                                }
-
-                                dynamic "uri_path" {
-                                  for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                  content {}
-                                }
-
-                                dynamic "cookies" {
-                                  for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                  content {
-                                    match_scope       = lookup(cookies.value, "match_scope")
-                                    oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                    dynamic "match_pattern" {
-                                      for_each = [lookup(cookies.value, "match_pattern")]
-                                      content {
-                                        included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                        excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                        dynamic "all" {
-                                          for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                          content {}
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-
-                                dynamic "headers" {
-                                  for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                    lookup(field_to_match.value, "headers")
-                                  ]
-                                  content {
-                                    match_scope       = lookup(headers.value, "match_scope")
-                                    oversize_handling = lookup(headers.value, "oversize_handling")
-
-                                    dynamic "match_pattern" {
-                                      for_each = [lookup(headers.value, "match_pattern")]
-                                      content {
-                                        included_headers = lookup(match_pattern.value, "included_headers", null)
-                                        excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
-
-                                        dynamic "all" {
-                                          for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                          content {}
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-                              }
-                            }
-                            dynamic "text_transformation" {
-                              for_each = lookup(xss_match_statement.value, "text_transformation")
-                              content {
-                                priority = lookup(text_transformation.value, "priority")
-                                type     = lookup(text_transformation.value, "type")
-                              }
+                          dynamic "text_transformation" {
+                            for_each = lookup(size_constraint_statement.value, "text_transformation")
+                            content {
+                              priority = lookup(text_transformation.value, "priority")
+                              type     = lookup(text_transformation.value, "type")
                             }
                           }
                         }
+                      }
 
-                        dynamic "regex_pattern_set_reference_statement" {
-                          for_each = lookup(statement.value, "regex_pattern_set_reference_statement", null) == null ? [] : [lookup(statement.value, "regex_pattern_set_reference_statement")]
-                          content {
-                            arn = lookup(regex_pattern_set_reference_statement.value, "arn")
+                      dynamic "sqli_match_statement" {
+                        for_each = lookup(not_statement.value, "sqli_match_statement", null) == null ? [] : [lookup(not_statement.value, "sqli_match_statement")]
+                        content {
+                          dynamic "field_to_match" {
+                            for_each = lookup(sqli_match_statement.value, "field_to_match", null) == null ? [] : [lookup(sqli_match_statement.value, "field_to_match")]
+                            content {
+                              dynamic "all_query_arguments" {
+                                for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                content {}
+                              }
 
-                            dynamic "field_to_match" {
-                              for_each = lookup(regex_pattern_set_reference_statement.value, "field_to_match", null) == null ? [] : [lookup(regex_pattern_set_reference_statement.value, "field_to_match")]
-                              content {
-                                dynamic "all_query_arguments" {
-                                  for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                  content {}
+                              dynamic "body" {
+                                for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                content {}
+                              }
+
+                              dynamic "method" {
+                                for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                content {}
+                              }
+
+                              dynamic "query_string" {
+                                for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                content {}
+                              }
+
+                              dynamic "single_header" {
+                                for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                content {
+                                  name = lookup(single_header.value, "name")
                                 }
+                              }
 
-                                dynamic "body" {
-                                  for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                  content {}
+                              dynamic "single_query_argument" {
+                                for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                content {
+                                  name = lookup(single_query_argument.value, "name")
                                 }
+                              }
 
-                                dynamic "method" {
-                                  for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                  content {}
-                                }
+                              dynamic "uri_path" {
+                                for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                content {}
+                              }
 
-                                dynamic "query_string" {
-                                  for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                  content {}
-                                }
+                              dynamic "cookies" {
+                                for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                content {
+                                  match_scope       = lookup(cookies.value, "match_scope")
+                                  oversize_handling = lookup(cookies.value, "oversize_handling")
 
-                                dynamic "single_header" {
-                                  for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                  content {
-                                    name = lookup(single_header.value, "name")
-                                  }
-                                }
+                                  dynamic "match_pattern" {
+                                    for_each = [lookup(cookies.value, "match_pattern")]
+                                    content {
+                                      included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                      excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
 
-                                dynamic "single_query_argument" {
-                                  for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                  content {
-                                    name = lookup(single_query_argument.value, "name")
-                                  }
-                                }
-
-                                dynamic "uri_path" {
-                                  for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                  content {}
-                                }
-
-                                dynamic "cookies" {
-                                  for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                  content {
-                                    match_scope       = lookup(cookies.value, "match_scope")
-                                    oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                    dynamic "match_pattern" {
-                                      for_each = [lookup(cookies.value, "match_pattern")]
-                                      content {
-                                        included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                        excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                        dynamic "all" {
-                                          for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                          content {}
-                                        }
-                                      }
-                                    }
-                                  }
-                                }
-
-                                dynamic "headers" {
-                                  for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                    lookup(field_to_match.value, "headers")
-                                  ]
-                                  content {
-                                    match_scope       = lookup(headers.value, "match_scope")
-                                    oversize_handling = lookup(headers.value, "oversize_handling")
-
-                                    dynamic "match_pattern" {
-                                      for_each = [lookup(headers.value, "match_pattern")]
-                                      content {
-                                        included_headers = lookup(match_pattern.value, "included_headers", null)
-                                        excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
-
-                                        dynamic "all" {
-                                          for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                          content {}
-                                        }
+                                      dynamic "all" {
+                                        for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                        content {}
                                       }
                                     }
                                   }
                                 }
                               }
-                            }
-                            dynamic "text_transformation" {
-                              for_each = lookup(regex_pattern_set_reference_statement.value, "text_transformation")
-                              content {
-                                priority = lookup(text_transformation.value, "priority")
-                                type     = lookup(text_transformation.value, "type")
+
+                              dynamic "headers" {
+                                for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                  lookup(field_to_match.value, "headers")
+                                ]
+                                content {
+                                  match_scope       = lookup(headers.value, "match_scope")
+                                  oversize_handling = lookup(headers.value, "oversize_handling")
+
+                                  dynamic "match_pattern" {
+                                    for_each = [lookup(headers.value, "match_pattern")]
+                                    content {
+                                      included_headers = lookup(match_pattern.value, "included_headers", null)
+                                      excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+
+                                      dynamic "all" {
+                                        for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                        content {}
+                                      }
+                                    }
+                                  }
+                                }
                               }
                             }
                           }
+                          dynamic "text_transformation" {
+                            for_each = lookup(sqli_match_statement.value, "text_transformation")
+                            content {
+                              priority = lookup(text_transformation.value, "priority")
+                              type     = lookup(text_transformation.value, "type")
+                            }
+                          }
                         }
+                      }
 
-                        dynamic "regex_match_statement" {
-                          for_each = lookup(statement.value, "regex_match_statement", null) == null ? [] : [lookup(statement.value, "regex_match_statement")]
-                          content {
-                            regex_string = lookup(regex_match_statement.value, "regex_string")
+                      dynamic "xss_match_statement" {
+                        for_each = lookup(not_statement.value, "xss_match_statement", null) == null ? [] : [lookup(not_statement.value, "xss_match_statement")]
+                        content {
+                          dynamic "field_to_match" {
+                            for_each = lookup(xss_match_statement.value, "field_to_match", null) == null ? [] : [lookup(xss_match_statement.value, "field_to_match")]
+                            content {
+                              dynamic "all_query_arguments" {
+                                for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                content {}
+                              }
 
-                            dynamic "field_to_match" {
-                              for_each = lookup(regex_match_statement.value, "field_to_match", null) == null ? [] : [lookup(regex_match_statement.value, "field_to_match")]
-                              content {
-                                dynamic "all_query_arguments" {
-                                  for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
-                                  content {}
+                              dynamic "body" {
+                                for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                content {}
+                              }
+
+                              dynamic "method" {
+                                for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                content {}
+                              }
+
+                              dynamic "query_string" {
+                                for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                content {}
+                              }
+
+                              dynamic "single_header" {
+                                for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                content {
+                                  name = lookup(single_header.value, "name")
                                 }
+                              }
 
-                                dynamic "body" {
-                                  for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
-                                  content {}
+                              dynamic "single_query_argument" {
+                                for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                content {
+                                  name = lookup(single_query_argument.value, "name")
                                 }
+                              }
 
-                                dynamic "method" {
-                                  for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
-                                  content {}
-                                }
+                              dynamic "uri_path" {
+                                for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                content {}
+                              }
 
-                                dynamic "query_string" {
-                                  for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
-                                  content {}
-                                }
+                              dynamic "cookies" {
+                                for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                content {
+                                  match_scope       = lookup(cookies.value, "match_scope")
+                                  oversize_handling = lookup(cookies.value, "oversize_handling")
 
-                                dynamic "single_header" {
-                                  for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
-                                  content {
-                                    name = lookup(single_header.value, "name")
-                                  }
-                                }
+                                  dynamic "match_pattern" {
+                                    for_each = [lookup(cookies.value, "match_pattern")]
+                                    content {
+                                      included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                      excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
 
-                                dynamic "single_query_argument" {
-                                  for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
-                                  content {
-                                    name = lookup(single_query_argument.value, "name")
-                                  }
-                                }
-
-                                dynamic "uri_path" {
-                                  for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
-                                  content {}
-                                }
-
-                                dynamic "cookies" {
-                                  for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
-                                  content {
-                                    match_scope       = lookup(cookies.value, "match_scope")
-                                    oversize_handling = lookup(cookies.value, "oversize_handling")
-
-                                    dynamic "match_pattern" {
-                                      for_each = [lookup(cookies.value, "match_pattern")]
-                                      content {
-                                        included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
-                                        excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
-
-                                        dynamic "all" {
-                                          for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                          content {}
-                                        }
+                                      dynamic "all" {
+                                        for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                        content {}
                                       }
                                     }
                                   }
                                 }
+                              }
 
-                                dynamic "headers" {
-                                  for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
-                                    lookup(field_to_match.value, "headers")
-                                  ]
-                                  content {
-                                    match_scope       = lookup(headers.value, "match_scope")
-                                    oversize_handling = lookup(headers.value, "oversize_handling")
+                              dynamic "headers" {
+                                for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                  lookup(field_to_match.value, "headers")
+                                ]
+                                content {
+                                  match_scope       = lookup(headers.value, "match_scope")
+                                  oversize_handling = lookup(headers.value, "oversize_handling")
 
-                                    dynamic "match_pattern" {
-                                      for_each = [lookup(headers.value, "match_pattern")]
-                                      content {
-                                        included_headers = lookup(match_pattern.value, "included_headers", null)
-                                        excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+                                  dynamic "match_pattern" {
+                                    for_each = [lookup(headers.value, "match_pattern")]
+                                    content {
+                                      included_headers = lookup(match_pattern.value, "included_headers", null)
+                                      excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
 
-                                        dynamic "all" {
-                                          for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
-                                          content {}
-                                        }
+                                      dynamic "all" {
+                                        for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                        content {}
                                       }
                                     }
                                   }
                                 }
                               }
                             }
-                            dynamic "text_transformation" {
-                              for_each = lookup(regex_match_statement.value, "text_transformation")
-                              content {
-                                priority = lookup(text_transformation.value, "priority")
-                                type     = lookup(text_transformation.value, "type")
+                          }
+                          dynamic "text_transformation" {
+                            for_each = lookup(xss_match_statement.value, "text_transformation")
+                            content {
+                              priority = lookup(text_transformation.value, "priority")
+                              type     = lookup(text_transformation.value, "type")
+                            }
+                          }
+                        }
+                      }
+
+                      dynamic "regex_pattern_set_reference_statement" {
+                        for_each = lookup(not_statement.value, "regex_pattern_set_reference_statement", null) == null ? [] : [lookup(not_statement.value, "regex_pattern_set_reference_statement")]
+                        content {
+                          arn = lookup(regex_pattern_set_reference_statement.value, "arn")
+
+                          dynamic "field_to_match" {
+                            for_each = lookup(regex_pattern_set_reference_statement.value, "field_to_match", null) == null ? [] : [lookup(regex_pattern_set_reference_statement.value, "field_to_match")]
+                            content {
+                              dynamic "all_query_arguments" {
+                                for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                content {}
                               }
+
+                              dynamic "body" {
+                                for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                content {}
+                              }
+
+                              dynamic "method" {
+                                for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                content {}
+                              }
+
+                              dynamic "query_string" {
+                                for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                content {}
+                              }
+
+                              dynamic "single_header" {
+                                for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                content {
+                                  name = lookup(single_header.value, "name")
+                                }
+                              }
+
+                              dynamic "single_query_argument" {
+                                for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                content {
+                                  name = lookup(single_query_argument.value, "name")
+                                }
+                              }
+
+                              dynamic "uri_path" {
+                                for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                content {}
+                              }
+
+                              dynamic "cookies" {
+                                for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                content {
+                                  match_scope       = lookup(cookies.value, "match_scope")
+                                  oversize_handling = lookup(cookies.value, "oversize_handling")
+
+                                  dynamic "match_pattern" {
+                                    for_each = [lookup(cookies.value, "match_pattern")]
+                                    content {
+                                      included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                      excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
+
+                                      dynamic "all" {
+                                        for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                        content {}
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+
+                              dynamic "headers" {
+                                for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                  lookup(field_to_match.value, "headers")
+                                ]
+                                content {
+                                  match_scope       = lookup(headers.value, "match_scope")
+                                  oversize_handling = lookup(headers.value, "oversize_handling")
+
+                                  dynamic "match_pattern" {
+                                    for_each = [lookup(headers.value, "match_pattern")]
+                                    content {
+                                      included_headers = lookup(match_pattern.value, "included_headers", null)
+                                      excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+
+                                      dynamic "all" {
+                                        for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                        content {}
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                          dynamic "text_transformation" {
+                            for_each = lookup(regex_pattern_set_reference_statement.value, "text_transformation")
+                            content {
+                              priority = lookup(text_transformation.value, "priority")
+                              type     = lookup(text_transformation.value, "type")
+                            }
+                          }
+                        }
+                      }
+
+                      dynamic "regex_match_statement" {
+                        for_each = lookup(not_statement.value, "regex_match_statement", null) == null ? [] : [lookup(not_statement.value, "regex_match_statement")]
+                        content {
+                          regex_string = lookup(regex_match_statement.value, "regex_string")
+
+                          dynamic "field_to_match" {
+                            for_each = lookup(regex_match_statement.value, "field_to_match", null) == null ? [] : [lookup(regex_match_statement.value, "field_to_match")]
+                            content {
+                              dynamic "all_query_arguments" {
+                                for_each = lookup(field_to_match.value, "all_query_arguments", null) == null ? [] : [lookup(field_to_match.value, "all_query_arguments")]
+                                content {}
+                              }
+
+                              dynamic "body" {
+                                for_each = lookup(field_to_match.value, "body", null) == null ? [] : [lookup(field_to_match.value, "body")]
+                                content {}
+                              }
+
+                              dynamic "method" {
+                                for_each = lookup(field_to_match.value, "method", null) == null ? [] : [lookup(field_to_match.value, "method")]
+                                content {}
+                              }
+
+                              dynamic "query_string" {
+                                for_each = lookup(field_to_match.value, "query_string", null) == null ? [] : [lookup(field_to_match.value, "query_string")]
+                                content {}
+                              }
+
+                              dynamic "single_header" {
+                                for_each = lookup(field_to_match.value, "single_header", null) == null ? [] : [lookup(field_to_match.value, "single_header")]
+                                content {
+                                  name = lookup(single_header.value, "name")
+                                }
+                              }
+
+                              dynamic "single_query_argument" {
+                                for_each = lookup(field_to_match.value, "single_query_argument", null) == null ? [] : [lookup(field_to_match.value, "single_query_argument")]
+                                content {
+                                  name = lookup(single_query_argument.value, "name")
+                                }
+                              }
+
+                              dynamic "uri_path" {
+                                for_each = lookup(field_to_match.value, "uri_path", null) == null ? [] : [lookup(field_to_match.value, "uri_path")]
+                                content {}
+                              }
+
+                              dynamic "cookies" {
+                                for_each = lookup(field_to_match.value, "cookies", null) == null ? [] : [lookup(field_to_match.value, "cookies")]
+                                content {
+                                  match_scope       = lookup(cookies.value, "match_scope")
+                                  oversize_handling = lookup(cookies.value, "oversize_handling")
+
+                                  dynamic "match_pattern" {
+                                    for_each = [lookup(cookies.value, "match_pattern")]
+                                    content {
+                                      included_cookies = length(lookup(match_pattern.value, "included_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "included_cookies")
+                                      excluded_cookies = length(lookup(match_pattern.value, "excluded_cookies", [])) == 0 ? [] : lookup(match_pattern.value, "excluded_cookies")
+
+                                      dynamic "all" {
+                                        for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                        content {}
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+
+                              dynamic "headers" {
+                                for_each = lookup(field_to_match.value, "headers", null) == null ? [] : [
+                                  lookup(field_to_match.value, "headers")
+                                ]
+                                content {
+                                  match_scope       = lookup(headers.value, "match_scope")
+                                  oversize_handling = lookup(headers.value, "oversize_handling")
+
+                                  dynamic "match_pattern" {
+                                    for_each = [lookup(headers.value, "match_pattern")]
+                                    content {
+                                      included_headers = lookup(match_pattern.value, "included_headers", null)
+                                      excluded_headers = lookup(match_pattern.value, "excluded_headers", null)
+
+                                      dynamic "all" {
+                                        for_each = lookup(match_pattern.value, "all", null) == null ? [] : [1]
+                                        content {}
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                          dynamic "text_transformation" {
+                            for_each = lookup(regex_match_statement.value, "text_transformation")
+                            content {
+                              priority = lookup(text_transformation.value, "priority")
+                              type     = lookup(text_transformation.value, "type")
                             }
                           }
                         }
@@ -12289,9 +12317,9 @@ resource "aws_wafv2_web_acl" "this" {
     iterator = custom_response_body
 
     content {
-      content      = custom_response_body.value.content
-      content_type = custom_response_body.value.content_type
-      key          = custom_response_body.value.key
+      content      = lookup(custom_response_body.value, "content", null)
+      content_type = lookup(custom_response_body.value, "content_type", null)
+      key          = lookup(custom_response_body.value, "key", null)
     }
   }
 
@@ -12319,6 +12347,7 @@ resource "aws_wafv2_web_acl" "this" {
 resource "aws_wafv2_web_acl_association" "this" {
   count = var.enabled_web_acl_association ? length(var.resource_arn) : 0
 
+  region       = var.region
   resource_arn = var.resource_arn[count.index]
   web_acl_arn  = aws_wafv2_web_acl.this.arn
 
@@ -12328,6 +12357,7 @@ resource "aws_wafv2_web_acl_association" "this" {
 resource "aws_wafv2_web_acl_logging_configuration" "this" {
   count = var.enabled_logging_configuration ? 1 : 0
 
+  region                  = var.region
   log_destination_configs = [var.log_destination_configs]
   resource_arn            = aws_wafv2_web_acl.this.arn
 

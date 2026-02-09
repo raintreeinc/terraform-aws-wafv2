@@ -2,6 +2,81 @@
 
 All notable changes to this project will be documented in this file.
 
+### [4.1.3](https://github.com/aws-ss/terraform-aws-wafv2/compare/v4.1.2...v4.1.3) (2026-02-01)
+
+
+### Bug Fixes
+
+* missing support 'region' argument on 'aws_wafv2_rule_group' ([1e6f450](https://github.com/aws-ss/terraform-aws-wafv2/commit/1e6f450ba66afe992f5d1fd138a90f4b9f201d27))
+
+### [4.1.2](https://github.com/aws-ss/terraform-aws-wafv2/compare/v4.1.1...v4.1.2) (2026-01-31)
+
+
+### Bug Fixes
+
+* missing support 'region' argument on 'aws_wafv2_rule_group' ([672591f](https://github.com/aws-ss/terraform-aws-wafv2/commit/672591f9768e2c10f1b47a728e8e050989183a96))
+
+### [4.1.1](https://github.com/aws-ss/terraform-aws-wafv2/compare/v4.1.0...v4.1.1) (2026-01-31)
+
+
+### Bug Fixes
+
+* 'rate_based_rule_scope' statement ([7422827](https://github.com/aws-ss/terraform-aws-wafv2/commit/7422827aba54b8714bb9914cae504962f9ddccc0))
+
+## [4.1.0](https://github.com/aws-ss/terraform-aws-wafv2/compare/v4.0.1...v4.1.0) (2026-01-31)
+
+
+### Features
+
+* support 'region' argument on 'aws_wafv2_web_acl' ([da7be51](https://github.com/aws-ss/terraform-aws-wafv2/commit/da7be511cbd7265ab8b7fc0e22ae34deb51c7994))
+
+### [4.0.1](https://github.com/aws-ss/terraform-aws-wafv2/compare/v4.0.0...v4.0.1) (2026-01-07)
+
+
+### Bug Fixes
+
+* Inconsistent conditional result types ([5f0ebd5](https://github.com/aws-ss/terraform-aws-wafv2/commit/5f0ebd522be7a2f97959427e405b5ebe53721497))
+
+## [4.0.0](https://github.com/aws-ss/terraform-aws-wafv2/compare/v3.13.0...v4.0.0) (2025-12-26)
+
+
+### ⚠ BREAKING CHANGES
+
+* bump minimum terraform version
+* adding support for new custom_response functionality
+* adding a type for rule input
+
+### Bug Fixes
+
+* adding support for new custom_response functionality ([381c39b](https://github.com/aws-ss/terraform-aws-wafv2/commit/381c39bd8d84cc6e9204e9c7b5d31b0b1aa75bdd))
+* **tests:** action tests ([4691216](https://github.com/aws-ss/terraform-aws-wafv2/commit/4691216548d7365eec198d79149c258aa891b66b))
+* **tests:** null tests for rule sets are bad ([a315de6](https://github.com/aws-ss/terraform-aws-wafv2/commit/a315de6c429a2c2074c62b8f00c8c6ca64709d1d))
+
+
+### Code Refactoring
+
+* adding a type for rule input ([cb75294](https://github.com/aws-ss/terraform-aws-wafv2/commit/cb75294072450083e219866f10814431b3f11036))
+
+
+### Miscellaneous Chores
+
+* bump minimum terraform version ([49698c2](https://github.com/aws-ss/terraform-aws-wafv2/commit/49698c2906264b54cbc68a8f9166eafa2ef6e1b3))
+
+## [3.13.0](https://github.com/aws-ss/terraform-aws-wafv2/compare/v3.12.1...v3.13.0) (2025-10-23)
+
+
+### Features
+
+* extending custom response handling ([9cba1cc](https://github.com/aws-ss/terraform-aws-wafv2/commit/9cba1cc811b8c7a40bfc857884263729085ae7df))
+* Extending custom response handling ([7daddea](https://github.com/aws-ss/terraform-aws-wafv2/commit/7daddeabe60c5b5f387badeae7e0a4abcf91145f))
+
+### [3.12.1](https://github.com/aws-ss/terraform-aws-wafv2/compare/v3.12.0...v3.12.1) (2025-10-22)
+
+
+### Bug Fixes
+
+* Correct property name from 'statements' to 'statement' ([25c1670](https://github.com/aws-ss/terraform-aws-wafv2/commit/25c1670e5650a3c39cad36e2835d69d9bc81dab8))
+
 ## [3.12.0](https://github.com/aws-ss/terraform-aws-wafv2/compare/v3.11.1...v3.12.0) (2025-09-21)
 
 
